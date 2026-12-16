@@ -39,15 +39,14 @@ export class CityRenderer{
   for(const r of roads){L.polyline(r.line,{...roadStyle(r.kind),interactive:false}).addTo(this.geoLayer);for(let i=1;i<r.line.length;i++)this.roadSegments.push([r.line[i-1],r.line[i]])}
   for(const g of greens)L.polygon(g.line,{color:"#87a77e",weight:1,fillColor:"#b6d0a6",fillOpacity:.48,interactive:false}).addTo(this.geoLayer);
   buildings.sort((a,b)=>{const x=centerOf(a.line),y=centerOf(b.line);return x[0]-y[0]||x[1]-y[1]});
-  this.realBuildings=buildings.map((b,i)=>({id:i,center:centerOf(b.line),line:b.line,tags:b.tags}));
-  for(const b of this.realBuildings)L.polygon(b.line,{color:"#a5a49a",weight:.65,fillColor:"#f0eee5",fillOpacity:.56,interactive:false}).addTo(this.geoLayer);
+  this.realBuildings=buildings.map((b,i)=>({id:i,center:centerOf(b.line),line:b.line,tags:b.tags,layer:L.polygon(b.line,{color:"#a5a49a",weight:.65,fillColor:"#f0eee5",fillOpacity:.56}).addTo(this.geoLayer)}));
   const nodeMap=new Map(),nodes=[],edges=[];
   const nodeFor=ll=>{const key=ll[0].toFixed(7)+","+ll[1].toFixed(7);if(nodeMap.has(key))return nodeMap.get(key);const id=nodes.length;nodes.push({x:(ll[1]-B.w)*70000,y:(ll[0]-B.s)*111000});edges.push([]);nodeMap.set(key,id);return id};
   for(const r of roads){const ids=r.line.map(nodeFor);for(let i=1;i<ids.length;i++){const a=ids[i-1],b=ids[i];if(a===b)continue;const A=nodes[a],C=nodes[b],cost=Math.hypot(A.x-C.x,A.y-C.y);if(cost>0){edges[a].push({to:b,cost});edges[b].push({to:a,cost})}}}
   if(nodes.length)this.w.roadGraph={nodes,edges};
   const real=this.realBuildings,nearestNode=(x,y)=>{let id=0,bd=Infinity;for(let i=0;i<nodes.length;i++){const d=(nodes[i].x-x)**2+(nodes[i].y-y)**2;if(d<bd){bd=d;id=i}}return id};
   const used=new Set();
-  for(let i=0;i<this.w.buildings.length;i++){const b=this.w.buildings[i];let chosen=null;for(let k=0;k<real.length;k++){const candidate=real[(i*37+k)%real.length];if(!used.has(candidate.id)){chosen=candidate;used.add(candidate.id);break}}if(!chosen)chosen=real[i%real.length];const x=(chosen.center[1]-B.w)*70000,y=(chosen.center[0]-B.s)*111000,n=nodes.length?nodes[nearestNode(x,y)]:{x,y};b.x=n.x;b.y=n.y;b.lat=chosen.center[0];b.lon=chosen.center[1]}
+  for(let i=0;i<this.w.buildings.length;i++){const b=this.w.buildings[i];let chosen=null;for(let k=0;k<real.length;k++){const candidate=real[(i*37+k)%real.length];if(!used.has(candidate.id)){chosen=candidate;used.add(candidate.id);break}}if(!chosen)chosen=real[i%real.length];const x=(chosen.center[1]-B.w)*70000,y=(chosen.center[0]-B.s)*111000,n=nodes.length?nodes[nearestNode(x,y)]:{x,y};b.x=n.x;b.y=n.y;b.lat=chosen.center[0];b.lon=chosen.center[1];b.osmWayId=chosen.id;if(!chosen.simBuildingId){chosen.simBuildingId=b.id;chosen.layer.on("click",e=>{e.originalEvent?.stopPropagation?.();this.onSelect({kind:"building",id:b.id})})}}
   for(const c of this.w.citizens){const home=this.w.buildings.find(b=>b.id===c.homeId);if(home){c.x=home.x;c.y=home.y;c.tx=home.x;c.ty=home.y;c.route=[];c.routeIndex=0}}
   this.map.fitBounds(bounds,{paddingTopLeft:[10,95],paddingBottomRight:[10,105]});
   this.showMapStatus("VERDELLO · "+this.realBuildings.length+" edifici OSM · rete stradale caricata");
@@ -64,7 +63,7 @@ export class CityRenderer{
    const html='<span class="person-dot '+kind+(selected?" selected":"")+'">'+label+'</span>';
    const icon=L.divIcon({className:"novaria-person-icon",html,iconSize:[size,size],iconAnchor:[size/2,size/2]});
    let marker=this.people.get(c.id);
-   if(!marker){marker=L.marker(ll,{icon,keyboard:true,title:c.name,alt:"Abitante simulato: "+c.name});marker._novariaIconKey=kind+"-"+selected+"-"+size;marker.on("click",e=>{L.DomEvent.stopPropagation(e);this.onSelect({kind:"citizen",id:c.id})});marker.addTo(this.agentLayer);this.people.set(c.id,marker)}
+   if(!marker){marker=L.marker(ll,{icon,keyboard:true,title:c.name,alt:"Abitante simulato: "+c.name});marker._novariaIconKey=kind+"-"+selected+"-"+size;marker.on("click",e=>{e.originalEvent?.stopPropagation?.();this.onSelect({kind:"citizen",id:c.id})});marker.addTo(this.agentLayer);this.people.set(c.id,marker)}
    else{marker.setLatLng(ll);const key=kind+"-"+selected+"-"+size;if(marker._novariaIconKey!==key){marker.setIcon(icon);marker._novariaIconKey=key}}
   }
  }
