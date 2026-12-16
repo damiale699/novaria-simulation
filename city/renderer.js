@@ -12,7 +12,7 @@ export class CityRenderer{
   L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",{maxZoom:20,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(this.map);
   L.control.zoom({position:"topright"}).addTo(this.map);L.control.scale({position:"bottomleft",metric:true,imperial:false}).addTo(this.map);
   this.geoLayer=L.featureGroup().addTo(this.map);this.agentLayer=L.featureGroup().addTo(this.map);
-  this.map.setMaxBounds(bounds.pad(.08));this.map.on("click",()=>this.onSelect(null));
+  this.map.setMaxBounds(bounds.pad(.08));this.map.on("click",()=>this.onSelect(null));this.map.on("zoomend",()=>this.draw());
   setTimeout(()=>{this.map.invalidateSize();this.map.fitBounds(bounds,{paddingTopLeft:[10,95],paddingBottomRight:[10,105]})},300);this.draw();this.loadOSM();
  }
  geo(x,y){return [B.s+y/111000,B.w+x/70000]}
@@ -54,17 +54,18 @@ export class CityRenderer{
  }
  showMapStatus(message){let el=document.getElementById("map-status");if(!el){el=document.createElement("div");el.id="map-status";el.className="map-status";this.map.getContainer().appendChild(el)}el.textContent=message;clearTimeout(this.statusTimer);this.statusTimer=setTimeout(()=>{if(el.parentNode)el.remove()},7000)}
  draw(){
+  const zoom=this.map.getZoom(),baseSize=zoom<15.5?7:zoom<16.5?11:zoom<17.5?15:19;
   for(const c of this.w.citizens){
    const n=Number(c.id.slice(1))||1,angle=n*2.399963,r=c.activity==="A casa"?4+(n%5)*2.1:c.activity==="Al lavoro"||c.activity==="A scuola"?3+(n%7)*1.5:0;
    const x=c.x+Math.cos(angle)*r,y=c.y+Math.sin(angle)*r;
    const ll=this.osmReady?this.geo(x,y):this.fallbackGeo(x,y);
    const kind=c.activity==="Al lavoro"||c.activity==="A scuola"?"work":c.activity==="A fare acquisti"||c.activity==="In giro"?"out":"home";
-   const initial=(c.name||"?").split(" ").map(p=>p[0]).slice(0,2).join("").toUpperCase(),selected=this.w.selectedId===c.id;
-   const html='<span class="person-dot '+kind+(selected?" selected":"")+'">'+initial+'</span>';
-   const icon=L.divIcon({className:"novaria-person-icon",html,iconSize:selected?[25,25]:[19,19],iconAnchor:selected?[12,12]:[9,9]});
+   const initial=(c.name||"?").split(" ").map(p=>p[0]).slice(0,2).join("").toUpperCase(),selected=this.w.selectedId===c.id,size=selected?baseSize+8:baseSize,label=baseSize>=15?initial:"";
+   const html='<span class="person-dot '+kind+(selected?" selected":"")+'">'+label+'</span>';
+   const icon=L.divIcon({className:"novaria-person-icon",html,iconSize:[size,size],iconAnchor:[size/2,size/2]});
    let marker=this.people.get(c.id);
-   if(!marker){marker=L.marker(ll,{icon,keyboard:true,title:c.name,alt:"Abitante simulato: "+c.name});marker._novariaIconKey=kind+"-"+selected;marker.on("click",e=>{L.DomEvent.stopPropagation(e);this.onSelect({kind:"citizen",id:c.id})});marker.addTo(this.agentLayer);this.people.set(c.id,marker)}
-   else{marker.setLatLng(ll);const key=kind+"-"+selected;if(marker._novariaIconKey!==key){marker.setIcon(icon);marker._novariaIconKey=key}}
+   if(!marker){marker=L.marker(ll,{icon,keyboard:true,title:c.name,alt:"Abitante simulato: "+c.name});marker._novariaIconKey=kind+"-"+selected+"-"+size;marker.on("click",e=>{L.DomEvent.stopPropagation(e);this.onSelect({kind:"citizen",id:c.id})});marker.addTo(this.agentLayer);this.people.set(c.id,marker)}
+   else{marker.setLatLng(ll);const key=kind+"-"+selected+"-"+size;if(marker._novariaIconKey!==key){marker.setIcon(icon);marker._novariaIconKey=key}}
   }
  }
  follow(c){const ll=this.osmReady?this.geo(c.x,c.y):this.fallbackGeo(c.x,c.y);this.map.setView(ll,Math.max(this.map.getZoom(),18),{animate:true})}
