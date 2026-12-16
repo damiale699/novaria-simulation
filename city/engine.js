@@ -21,16 +21,16 @@ export function createWorld(seed=20261217){
  let bid=1;
  for(let y=35;y<H-35;y+=80)for(let x=35;x<W-35;x+=80){
   if(x%160<55&&y%160<55)continue;
-  const [type,label]=rng.pick(types);
+  const totalWeight=types.reduce((sum,item)=>sum+item[2],0);let roll=rng.int(1,totalWeight),chosenType=types[0];for(const item of types){roll-=item[2];if(roll<=0){chosenType=item;break}}const [type,label]=chosenType;
   buildings.push({id:"B"+bid++,type,name:(type==="casa"?"Residenza ":label+" ")+bid,x:x+rng.int(-12,12),y:y+rng.int(-12,12),w:type==="casa"?34:42,h:type==="casa"?30:38,capacity:type==="casa"?5:type==="ufficio"?18:12,workers:[],owner:null,stock:rng.int(65,130),open:true,visitors:0});
  }
  const homes=buildings.filter(b=>b.type==="casa"),workplaces=buildings.filter(b=>["negozio","ufficio","fabbrica","servizio","scuola","bar","municipio"].includes(b.type));
  for(const b of workplaces){const business={id:"C"+b.id,name:b.name,buildingId:b.id,sector:b.type,employees:[],balance:rng.int(12000,55000),revenue:0,costs:0,stock:b.stock,active:true};businesses.push(business);b.businessId=business.id}
  const homePools=homes.map(h=>({home:h,remaining:Math.max(1,Math.min(5,h.capacity))}));
  let householdSeq=1;
- while(homePools.some(p=>p.remaining>0)){
+ while(citizens.length<100&&homePools.some(p=>p.remaining>0)){
   const available=homePools.filter(p=>p.remaining>0);const pool=rng.pick(available);if(!pool)break;
-  const count=Math.min(pool.remaining,rng.int(1,Math.min(3,pool.remaining)));
+  const count=Math.min(100-citizens.length,pool.remaining,rng.int(1,Math.min(3,pool.remaining)));
   const hh={id:"F"+String(householdSeq++).padStart(3,"0"),homeId:pool.home.id,members:[],balance:rng.int(500,5000),monthlyExpenses:0,history:[]};
   households.push(hh);pool.remaining-=count;
   for(let j=0;j<count;j++){
