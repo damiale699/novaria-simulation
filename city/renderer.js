@@ -3,8 +3,9 @@
 // Le identità e le attività dei residenti sono generate dalla simulazione.
 const B={s:45.5940,n:45.6170,w:9.6120,e:9.6460};
 const OVERPASS=[
- "https://overpass-api.de/api/interpreter",
- "https://overpass.kumi.systems/api/interpreter"
+ "https://lz4.overpass-api.de/api/interpreter",
+ "https://maps.vk.com/osm/tools/overpass/api/interpreter",
+ "https://overpass.private.coffee/api/interpreter"
 ];
 const q='[out:json][timeout:25];(way[building]('+B.s+','+B.w+','+B.n+','+B.e+');way[highway]('+B.s+','+B.w+','+B.n+','+B.e+');way[leisure=park]('+B.s+','+B.w+','+B.n+','+B.e+');way[landuse~"grass|forest|meadow|recreation_ground"]('+B.s+','+B.w+','+B.n+','+B.e+'););out geom;';
 const bounds=L.latLngBounds([[B.s,B.w],[B.n,B.e]]);
@@ -73,7 +74,7 @@ export class CityRenderer{
  draw(){
   if(!this.osmReady)return;
   this.agentLayer.clearLayers();
-  // I punti degli agenti sono proiettati sulla rete stradale reale: nessun reticolo di isolati inventato.
+  // Gli agenti si muovono in coordinate metriche sulla rete stradale OSM.
   for(const c of this.w.citizens){
    const ll=this.geo(c.x,c.y),working=c.activity==="Al lavoro",shopping=c.activity==="A fare acquisti";
    const marker=L.circleMarker(ll,{radius:this.w.selectedId===c.id?6:2.8,color:"#fff",weight:1,fillColor:working?"#356b9c":shopping?"#bd7548":"#283d31",fillOpacity:.96});
