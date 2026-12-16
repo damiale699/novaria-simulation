@@ -1,5 +1,5 @@
-// NOVARIA PWA service worker — mobile city redesign v10.
-const CACHE="novaria-pwa-v10";
+// NOVARIA PWA service worker — mobile city simulation v11.
+const CACHE="novaria-pwa-v11";
 const CORE=["./","./manifest.webmanifest","./icon.svg","./city/index.html","./city/app.js","./city/engine.js","./city/renderer.js","./city/style.css"];
 self.addEventListener("install",event=>{
  event.waitUntil((async()=>{
