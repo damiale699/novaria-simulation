@@ -13,7 +13,7 @@ export class CityRenderer{
   L.control.zoom({position:"topright"}).addTo(this.map);L.control.scale({position:"bottomleft",metric:true,imperial:false}).addTo(this.map);
   this.geoLayer=L.featureGroup().addTo(this.map);this.agentLayer=L.featureGroup().addTo(this.map);
   this.map.setMaxBounds(bounds.pad(.08));this.map.on("click",()=>this.onSelect(null));
-  setTimeout(()=>this.map.invalidateSize(),300);this.draw();this.loadOSM();
+  setTimeout(()=>{this.map.invalidateSize();this.map.fitBounds(bounds,{paddingTopLeft:[10,95],paddingBottomRight:[10,105]})},300);this.draw();this.loadOSM();
  }
  geo(x,y){return [B.s+y/111000,B.w+x/70000]}
  fallbackGeo(x,y){return [B.s+(y/900)*(B.n-B.s),B.w+(x/1200)*(B.e-B.w)]}
