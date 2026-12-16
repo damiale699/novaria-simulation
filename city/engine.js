@@ -34,8 +34,8 @@ export function createWorld(seed=20261217){
   const hh={id:"F"+String(householdSeq++).padStart(3,"0"),homeId:pool.home.id,members:[],balance:rng.int(500,5000),monthlyExpenses:0,history:[]};
   households.push(hh);pool.remaining-=count;
   for(let j=0;j<count;j++){
-   const age=rng.int(5,82),job=age<18?"Studente":age>66?"Pensionato":rng.pick(jobs.slice(0,11));
-   const workplace=job==="Pensionato"||job==="Disoccupato"||job==="Studente"?null:rng.pick(workplaces);
+   const age=rng.int(5,82);let job=age<18?"Studente":age>66?"Pensionato":rng.pick(jobs.slice(0,11));
+   const eligible=workplaces.filter(b=>b.workers.length<b.capacity);const workplace=job==="Pensionato"||job==="Disoccupato"||job==="Studente"?null:(eligible.length?rng.pick(eligible):null);if(!workplace&&age>=18&&age<=66&&job!=="Disoccupato")job="Disoccupato";
    const c={id:"P"+String(citizens.length+1).padStart(3,"0"),name:rng.pick(first)+" "+rng.pick(last),age,job,trait:rng.pick(traits),homeId:pool.home.id,householdId:hh.id,workId:workplace?.id||null,x:pool.home.x,y:pool.home.y,tx:pool.home.x,ty:pool.home.y,activity:"A casa",destination:"Casa",need:{hunger:rng.int(15,55),energy:rng.int(30,85),social:rng.int(20,80),safety:rng.int(5,20),belonging:rng.int(10,55)},money:rng.int(200,4500),income:job==="Pensionato"?rng.int(850,1450):job==="Disoccupato"||job==="Studente"?0:rng.int(1150,2600),happiness:rng.int(48,85),relationships:[],history:[],memory:[],skills:{work:rng.int(15,85),social:rng.int(15,85)},goal:rng.pick(["risparmiare","fare carriera","stare con la famiglia","conoscere persone","migliorare la casa"]),speed:.35+rng.next()*.35,route:[],routeIndex:0,lastPlan:"",lastPayDay:0};
    citizens.push(c);hh.members.push(c.id);if(workplace){workplace.workers.push(c.id);const company=businesses.find(x=>x.buildingId===workplace.id);if(company)company.employees.push(c.id)}
   }
