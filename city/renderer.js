@@ -55,14 +55,16 @@ export class CityRenderer{
  showMapStatus(message){let el=document.getElementById("map-status");if(!el){el=document.createElement("div");el.id="map-status";el.className="map-status";this.map.getContainer().appendChild(el)}el.textContent=message;clearTimeout(this.statusTimer);this.statusTimer=setTimeout(()=>{if(el.parentNode)el.remove()},7000)}
  draw(){
   for(const c of this.w.citizens){
-   const ll=this.osmReady?this.geo(c.x,c.y):this.fallbackGeo(c.x,c.y);
+   const n=Number(c.id.slice(1))||1,angle=n*2.399963,r=c.activity==="A casa"?4+(n%5)*2.1:c.activity==="Al lavoro"||c.activity==="A scuola"?3+(n%7)*1.5:0;
+   const x=c.x+Math.cos(angle)*r,y=c.y+Math.sin(angle)*r;
+   const ll=this.osmReady?this.geo(x,y):this.fallbackGeo(x,y);
    const kind=c.activity==="Al lavoro"||c.activity==="A scuola"?"work":c.activity==="A fare acquisti"||c.activity==="In giro"?"out":"home";
    const initial=(c.name||"?").split(" ").map(p=>p[0]).slice(0,2).join("").toUpperCase(),selected=this.w.selectedId===c.id;
    const html='<span class="person-dot '+kind+(selected?" selected":"")+'">'+initial+'</span>';
    const icon=L.divIcon({className:"novaria-person-icon",html,iconSize:selected?[25,25]:[19,19],iconAnchor:selected?[12,12]:[9,9]});
    let marker=this.people.get(c.id);
-   if(!marker){marker=L.marker(ll,{icon,keyboard:true,title:c.name,alt:"Abitante simulato: "+c.name});marker.on("click",e=>{L.DomEvent.stopPropagation(e);this.onSelect({kind:"citizen",id:c.id})});marker.addTo(this.agentLayer);this.people.set(c.id,marker)}
-   else{marker.setLatLng(ll);marker.setIcon(icon)}
+   if(!marker){marker=L.marker(ll,{icon,keyboard:true,title:c.name,alt:"Abitante simulato: "+c.name});marker._novariaIconKey=kind+"-"+selected;marker.on("click",e=>{L.DomEvent.stopPropagation(e);this.onSelect({kind:"citizen",id:c.id})});marker.addTo(this.agentLayer);this.people.set(c.id,marker)}
+   else{marker.setLatLng(ll);const key=kind+"-"+selected;if(marker._novariaIconKey!==key){marker.setIcon(icon);marker._novariaIconKey=key}}
   }
  }
  follow(c){const ll=this.osmReady?this.geo(c.x,c.y):this.fallbackGeo(c.x,c.y);this.map.setView(ll,Math.max(this.map.getZoom(),18),{animate:true})}
