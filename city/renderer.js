@@ -25,7 +25,7 @@ export class CityRenderer{
     const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"data="+encodeURIComponent(q),signal:controller.signal});
     if(!response.ok)throw Error("Overpass "+response.status);
     const data=await response.json();this.renderOSM(data.elements||[]);
-    this.osmReady=true;this.loading=false;this.people.clear();this.draw();return;
+    this.osmReady=true;this.loading=false;this.agentLayer.clearLayers();this.people.clear();this.draw();return;
    }catch(e){this.lastError=String(e)}finally{clearTimeout(timer)}
   }
   this.loading=false;this.draw();this.showMapStatus("Mappa di Verdello caricata · cartografia dettagliata temporaneamente non disponibile");
