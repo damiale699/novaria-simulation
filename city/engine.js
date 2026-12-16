@@ -45,17 +45,19 @@ function nearestRoadNode(graph,x,y){
  for(let i=0;i<graph.nodes.length;i++){const n=graph.nodes[i],d=(n.x-x)**2+(n.y-y)**2;if(d<bd){bd=d;best=i}}
  return best;
 }
+function heapPush(heap,item){heap.push(item);let i=heap.length-1;while(i>0){const p=(i-1)>>1;if(heap[p].cost<=item.cost)break;heap[i]=heap[p];i=p}heap[i]=item}
+function heapPop(heap){const root=heap[0],last=heap.pop();if(heap.length){let i=0;while(true){let l=i*2+1,r=l+1,s=i;if(l<heap.length&&heap[l].cost<heap[s].cost)s=l;if(r<heap.length&&heap[r].cost<heap[s].cost)s=r;if(s===i)break;heap[i]=heap[s];i=s}heap[i]=last}return root}
 function findRoadRoute(graph,start,end){
  const a=nearestRoadNode(graph,start.x,start.y),b=nearestRoadNode(graph,end.x,end.y);
  if(a===b)return [graph.nodes[a]];
  const dist=new Float64Array(graph.nodes.length);dist.fill(Infinity);dist[a]=0;
  const prev=new Int32Array(graph.nodes.length);prev.fill(-1);
- const used=new Uint8Array(graph.nodes.length);
- for(let k=0;k<graph.nodes.length;k++){
-  let u=-1,best=Infinity;
-  for(let i=0;i<dist.length;i++)if(!used[i]&&dist[i]<best){best=dist[i];u=i}
-  if(u<0||u===b)break;used[u]=1;
-  for(const edge of graph.edges[u]){const v=edge.to,nd=best+edge.cost;if(nd<dist[v]){dist[v]=nd;prev[v]=u}}
+ const heap=[];heapPush(heap,{id:a,cost:0});
+ while(heap.length){
+  const current=heapPop(heap),u=current.id;
+  if(current.cost!==dist[u])continue;
+  if(u===b)break;
+  for(const edge of graph.edges[u]){const v=edge.to,nd=current.cost+edge.cost;if(nd<dist[v]){dist[v]=nd;prev[v]=u;heapPush(heap,{id:v,cost:nd})}}
  }
  if(!Number.isFinite(dist[b]))return [];
  const path=[];for(let v=b;v!==-1;v=prev[v]){path.push(graph.nodes[v]);if(v===a)break}
