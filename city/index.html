@@ -10,6 +10,7 @@
 <div id="activity" class="activity">La città si sta svegliando</div>
 <aside class="panel" id="panel"><button id="close">Chiudi</button><div id="ptag" class="tag">ABITANTE</div><h2 id="ptitle">Abitante</h2><div id="pbody"></div></aside>
 <nav class="dock"><div class="dock-info" id="stats"><strong>Verdello si anima</strong>100 cittadini simulati</div><button id="reset" aria-label="Riavvia simulazione">↺</button><button id="step" class="step">+1 ORA</button><button class="primary" id="play">Ⅱ PAUSA</button><select id="speed" aria-label="Velocità simulazione"><option value="1">1×</option><option value="3">3×</option><option value="8">8×</option></select></nav>
+<div class="legend"><span><i class="home"></i>Casa</span><span><i class="work"></i>Lavoro</span><span><i class="out"></i>In giro</span></div>
 <div class="map-credit">© OpenStreetMap · Dati simulati</div>
 <script type="module" src="./app-v2.js"></script><script>if("serviceWorker"in navigator)addEventListener("load",async()=>{try{const reg=await navigator.serviceWorker.register("../sw.js",{scope:"../",updateViaCache:"none"});reg.update().catch(()=>{});document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")reg.update().catch(()=>{})})}catch(e){console.warn("NOVARIA update check",e)}});</script>
 </body></html>
