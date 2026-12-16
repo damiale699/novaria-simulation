@@ -1,6 +1,7 @@
-// NOVARIA PWA service worker — update-first policy.
+// NOVARIA PWA service worker — road-network simulation release.
+// v9 invalidates the previous shell after the road-graph engine update.
 // Keep the shell available offline, but never pin application code to an old cache.
-const CACHE="novaria-pwa-v8";
+const CACHE="novaria-pwa-v9";
 const CORE=["./","./manifest.webmanifest","./icon.svg","./city/index.html","./city/app.js","./city/engine.js","./city/renderer.js"];
 self.addEventListener("install",event=>{
  event.waitUntil((async()=>{
