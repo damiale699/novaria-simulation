@@ -5,13 +5,13 @@ let world=load(),renderer;
 function load(){
  try{
   const x=JSON.parse(localStorage.getItem("novaria-world-v2"));
-  if(x&&x.schemaVersion===2&&x.citizens?.length){const state=x.rng?.s;x.rng=new RNG(x.seed);if(Number.isFinite(state))x.rng.s=state>>>0;x.paused=false;x.speed=x.speed||1;return x}
+  if(x&&x.schemaVersion===2&&x.citizens?.length){const state=x.rng?.s;x.rng=new RNG(x.seed);if(Number.isFinite(state))x.rng.s=state>>>0;x.roadGraph=null;x.paused=false;x.speed=x.speed||1;return x}
  }catch(e){console.warn("NOVARIA save migration",e)}
  // The old prototype had no coherent household/economic schema. Start a clean,
  // reproducible v2 world rather than silently mixing incompatible state.
  const w=createWorld();w.paused=false;w.speed=1;return w;
 }
-function save(){try{localStorage.setItem("novaria-world-v2",JSON.stringify(world))}catch(e){console.warn("NOVARIA save failed",e)}}
+function save(){try{localStorage.setItem("novaria-world-v2",JSON.stringify({...world,roadGraph:null}))}catch(e){console.warn("NOVARIA save failed",e)}}
 function closePanel(){$("#panel").classList.remove("show");world.selectedId=null;renderer.draw()}
 function line(label,value){return '<p><b>'+label+'</b><br>'+value+'</p>'}
 function inspect(hit){
