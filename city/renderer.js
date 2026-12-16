@@ -43,6 +43,7 @@ export class CityRenderer{
    else if(tags.building)buildings.push({line,tags});
    else greens.push({line,tags});
   }
+  if(!roads.length||!buildings.length)throw Error("OpenStreetMap non ha restituito strade o edifici sufficienti");
   const roadStyle=(kind)=>({color:["motorway","trunk","primary","secondary"].includes(kind)?"#f5f2e9":"#ffffff",weight:["motorway","trunk","primary","secondary"].includes(kind)?4.5:2.7,opacity:.96,lineCap:"round",lineJoin:"round"});
   roads.sort((a,b)=>(["residential","living_street","service","footway","path"].includes(a.kind)?-1:1));
   for(const r of roads){L.polyline(r.line,{...roadStyle(r.kind),interactive:false}).addTo(this.geoLayer);for(let i=1;i<r.line.length;i++)this.roadSegments.push([r.line[i-1],r.line[i]])}
