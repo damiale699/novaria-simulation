@@ -29,7 +29,7 @@ export function createWorld(seed=20261217){
  const homePools=homes.map(h=>({home:h,remaining:Math.max(1,Math.min(5,h.capacity))}));
  let householdSeq=1;
  while(homePools.some(p=>p.remaining>0)){
-  const pool=homePools.find(p=>p.remaining>0);if(!pool)break;
+  const available=homePools.filter(p=>p.remaining>0);const pool=rng.pick(available);if(!pool)break;
   const count=Math.min(pool.remaining,rng.int(1,Math.min(3,pool.remaining)));
   const hh={id:"F"+String(householdSeq++).padStart(3,"0"),homeId:pool.home.id,members:[],balance:rng.int(500,5000),monthlyExpenses:0,history:[]};
   households.push(hh);pool.remaining-=count;
@@ -101,7 +101,7 @@ function hourlyEconomy(w){
  }
  if(h===19&&w.time.minute===0){
   for(const c of w.citizens.filter(x=>x.activity==="A fare acquisti"&&x.money>0)){
-   const shop=chooseShop(c,w);if(!shop)continue;const amount=Math.min(c.money,Math.round(5+c.need.hunger*.12));c.money-=amount;shop.stock=Math.max(0,shop.stock-1);const company=w.businesses.find(b=>b.buildingId===shop.id);if(company){company.balance+=amount;company.revenue+=amount}c.need.hunger=Math.max(0,c.need.hunger-amount*.55);w.stats.transactions++;w.ledger.unshift({day:w.time.day,hour:h,text:c.name+" ha speso €"+amount+" da "+shop.name,people:[c.id]});
+   const shop=chooseShop(c,w);if(!shop)continue;const amount=Math.min(c.money,Math.round(5+c.need.hunger*.12));c.money-=amount;shop.stock=Math.max(0,shop.stock-1);const company=w.businesses.find(b=>b.buildingId===shop.id);if(company){company.balance+=amount;company.revenue+=amount}c.need.hunger=Math.max(0,c.need.hunger-amount*.55);w.stats.transactions++;w.ledger.unshift({day:w.time.day,hour:h,text:c.name+" ha speso €"+amount+" da "+shop.name,people:[c.id]});if(w.ledger.length>500)w.ledger.pop();
   }
  }
  if(h===23&&w.time.minute===0){for(const hh of w.households){const spend=hh.members.length*2;hh.balance=Math.max(0,hh.balance-spend);hh.monthlyExpenses+=spend}}
