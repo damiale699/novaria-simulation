@@ -51,7 +51,7 @@ export function stepWorld(w,minutes=10){
  const hour=w.time.hour;
  for(const c of w.citizens){
    c.need.hunger=Math.min(100,c.need.hunger+minutes*.035);
-   c.need.energy=Math.max(0,c.need.energy-minutes*(hour>=22||hour<6?-.07:.012));
+   c.need.energy=Math.max(0,Math.min(100,c.need.energy-minutes*(hour>=22||hour<6?-.07:.012)));
    c.need.social=Math.min(100,c.need.social+minutes*.012);
    const home=w.buildings.find(b=>b.id===c.homeId);
    const [dest,label]=targetFor(c,w);
