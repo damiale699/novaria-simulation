@@ -1,30 +1,27 @@
-# NOVARIA — Società artificiale autonoma
+# NOVARIA — Città artificiale osservabile
 
-NOVARIA è un esperimento di simulazione sociale: una città fittizia ispirata all'Italia contemporanea, con cittadini, indicatori economici, istituzioni e dinamiche collettive.
+NOVARIA è un esperimento di simulazione sociale agent-based ispirato a una città italiana contemporanea.
 
-## Avvio
-Aprire `index.html` in un browser moderno. Non richiede installazione, account, API o servizi a pagamento.
+## La direzione del progetto
+NOVARIA deve essere una città da osservare ed esplorare, non una dashboard di statistiche. La schermata principale sarà una mappa urbana interattiva: quartieri, strade, edifici, cittadini in movimento, attività e luoghi ispezionabili. L'osservatore potrà selezionare una persona, seguirla, consultare la sua giornata, la sua famiglia, il lavoro, le relazioni e la cronologia.
 
-## Stato della build
-Questa è una demo locale sperimentale. Include:
-- 100 residenti generati proceduralmente con profili individuali;
-- avanzamento temporale manuale o automatico (1x, 5x, 20x, 60x);
-- indicatori di benessere, occupazione, fiducia e produzione;
-- patrimonio e reddito individuali semplificati;
-- eventi mensili, trasferimenti e variazioni demografiche simulate;
-- decisioni amministrative con impatto sui parametri;
-- salvataggio locale nel browser tramite localStorage.
+## Stato attuale
+La pagina pubblicata è soltanto una demo iniziale con indicatori e profili generati. **Non rappresenta ancora la nuova architettura né una città autonoma realistica.** La riprogettazione è descritta in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Limiti dichiarati
-Non è ancora una simulazione scientificamente validata né un'economia completa. Relazioni, famiglie, aziende, mercati, bilancio pubblico, elezioni e comportamento individuale sono rappresentati in forma molto semplificata o sono ancora da implementare. La mappa è schematica. I dati sono generati localmente e non sincronizzati tra dispositivi.
+## Architettura prevista
+- Simulation Core agent-based, deterministico e separato dall'interfaccia.
+- Mondo spaziale con coordinate, quartieri, rete stradale, edifici e punti di interesse.
+- Cittadini persistenti con bisogni, obiettivi, risorse, routine, memoria e relazioni.
+- Sistemi distinti per movimento, famiglie, lavoro, mercati, società, istituzioni ed eventi.
+- Renderer interattivo mobile-first, con camera touch, zoom, selezione e modalità segui-cittadino.
+- Cronologia causale, snapshot e replay.
+
+## Tempo e autonomia
+La prima versione gira nel browser mentre la pagina è aperta e salva localmente. Un sito statico GitHub Pages non può continuare a simulare 24/7 quando il browser è chiuso. La persistenza server-side sarà valutata solo in una fase successiva e senza costi non approvati.
 
 ## Principi
-- Il motore deve restare separato dall'interfaccia nelle prossime versioni.
-- La simulazione deve essere riproducibile con seed esplicito.
-- I cittadini devono agire secondo obiettivi, risorse, vincoli e informazioni disponibili.
-- Le elezioni devono essere risolte dal modello, non decise dall'assistente.
-- Nessun servizio a pagamento o deploy a pagamento senza consenso esplicito.
-- NOVARIA resta indipendente da EVOLVE.
-
-## Roadmap
-Vedi [docs/ROADMAP.md](docs/ROADMAP.md) e [docs/CONSTITUTION_AND_ELECTIONS.md](docs/CONSTITUTION_AND_ELECTIONS.md).
+- Nessuna API o infrastruttura a pagamento senza consenso esplicito.
+- Nessun movimento decorativo scollegato dal motore.
+- Nessuna economia finta: transazioni e indicatori devono derivare da regole verificabili.
+- Seed riproducibile, log eventi e test.
+- NOVARIA resta separata da EVOLVE.
