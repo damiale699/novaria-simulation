@@ -40,9 +40,32 @@ function targetFor(c,w){
  if(hour>=18&&hour<21&&c.need.social>70){const p=w.buildings.find(b=>b.type==="parco")||home;return [p,"In giro"]}
  return [home,"A casa"];
 }
+function nearestRoadNode(graph,x,y){
+ let best=0,bd=Infinity;
+ for(let i=0;i<graph.nodes.length;i++){const n=graph.nodes[i],d=(n.x-x)**2+(n.y-y)**2;if(d<bd){bd=d;best=i}}
+ return best;
+}
+function findRoadRoute(graph,start,end){
+ const a=nearestRoadNode(graph,start.x,start.y),b=nearestRoadNode(graph,end.x,end.y);
+ if(a===b)return [graph.nodes[a]];
+ const dist=new Float64Array(graph.nodes.length);dist.fill(Infinity);dist[a]=0;
+ const prev=new Int32Array(graph.nodes.length);prev.fill(-1);
+ const used=new Uint8Array(graph.nodes.length);
+ for(let k=0;k<graph.nodes.length;k++){
+  let u=-1,best=Infinity;
+  for(let i=0;i<dist.length;i++)if(!used[i]&&dist[i]<best){best=dist[i];u=i}
+  if(u<0||u===b)break;used[u]=1;
+  for(const edge of graph.edges[u]){const v=edge.to,nd=best+edge.cost;if(nd<dist[v]){dist[v]=nd;prev[v]=u}}
+ }
+ if(!Number.isFinite(dist[b]))return [];
+ const path=[];for(let v=b;v!==-1;v=prev[v]){path.push(graph.nodes[v]);if(v===a)break}
+ return path.reverse();
+}
 function setDestination(c,b,label,w){
  if(!b)return;
- c.tx=b.x;c.ty=b.y;c.destination=b.name;c.activity=label;c.route=[{x:b.x,y:b.y}];c.routeIndex=0;
+ c.tx=b.x;c.ty=b.y;c.destination=b.name;c.activity=label;c.route=[];
+ if(w.roadGraph?.nodes?.length){c.route=findRoadRoute(w.roadGraph,{x:c.x,y:c.y},{x:b.x,y:b.y});c.routeIndex=1}
+ if(!c.route.length){c.route=[{x:b.x,y:b.y}];c.routeIndex=0}
 }
 export function stepWorld(w,minutes=10){
  const oldDay=w.time.day, total=w.time.hour*60+w.time.minute+minutes;
@@ -56,8 +79,10 @@ export function stepWorld(w,minutes=10){
    const home=w.buildings.find(b=>b.id===c.homeId);
    const [dest,label]=targetFor(c,w);
    if(dest && (Math.hypot(c.tx-dest.x,c.ty-dest.y)>3 || c.destination!==dest.name)) setDestination(c,dest,label,w);
-   const dx=c.tx-c.x,dy=c.ty-c.y,d=Math.hypot(dx,dy);
-   if(d>2){const move=Math.min(d,c.speed*minutes*.15);c.x+=dx/d*move;c.y+=dy/d*move;}
+   let target=c.route?.[c.routeIndex]||{x:c.tx,y:c.ty};
+   let dx=target.x-c.x,dy=target.y-c.y,d=Math.hypot(dx,dy),move=c.speed*minutes*.15;
+   while(d<=Math.max(2,move)&&c.route&&c.routeIndex<c.route.length-1){c.x=target.x;c.y=target.y;c.routeIndex++;target=c.route[c.routeIndex];dx=target.x-c.x;dy=target.y-c.y;d=Math.hypot(dx,dy)}
+   if(d>2){const amount=Math.min(d,move);c.x+=dx/d*amount;c.y+=dy/d*amount;}
    else {
      c.x=c.tx;c.y=c.ty;
      if(c.activity==="A casa"){c.need.energy=Math.max(0,c.need.energy-minutes*.025);if(hour>=22||hour<6)c.need.energy=Math.max(0,c.need.energy-minutes*.12);}
