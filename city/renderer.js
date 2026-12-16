@@ -22,7 +22,7 @@ export class CityRenderer{
   this.map.setMaxBounds(bounds.pad(.08));this.map.on("click",()=>this.onSelect(null));
   setTimeout(()=>this.map.invalidateSize(),300);this.draw();this.loadOSM();
  }
- geo(x,y){return [B.n-clamp(y/900,0,1)*(B.n-B.s),B.w+clamp(x/1200,0,1)*(B.e-B.w)]}
+ geo(x,y){return [B.s+y/111000,B.w+x/70000]}
  async loadOSM(){
   const query=q;
   for(const endpoint of OVERPASS){
@@ -49,6 +49,17 @@ export class CityRenderer{
   buildings.sort((a,b)=>{const ca=centerOf(a.line),cb=centerOf(b.line);return ca[0]-cb[0]||ca[1]-cb[1]});
   this.realBuildings=buildings.map((b,i)=>({id:i,center:centerOf(b.line),line:b.line,tags:b.tags}));
   for(const b of this.realBuildings)L.polygon(b.line,{color:"#8e958d",weight:.65,fillColor:"#e9e5d9",fillOpacity:.28,interactive:false}).addTo(this.geoLayer);
+  // Build a walkable graph from the actual OSM road geometries.
+  const nodeMap=new Map(),nodes=[],edges=[];
+  const nodeFor=(ll)=>{const key=ll[0].toFixed(7)+","+ll[1].toFixed(7);if(nodeMap.has(key))return nodeMap.get(key);const id=nodes.length;nodes.push({x:(ll[1]-B.w)*70000,y:(ll[0]-B.s)*111000});edges.push([]);nodeMap.set(key,id);return id};
+  for(const r of roads){const ids=r.line.map(nodeFor);for(let i=1;i<ids.length;i++){const a=ids[i-1],b=ids[i];if(a===b)continue;const A=nodes[a],C=nodes[b],cost=Math.hypot(A.x-C.x,A.y-C.y);if(cost>0){edges[a].push({to:b,cost});edges[b].push({to:a,cost})}}}
+  this.w.roadGraph={nodes,edges};
+  // Place every simulated building at a real OSM building and its nearest road node.
+  const real=this.realBuildings.slice().sort((a,b)=>a.center[0]-b.center[0]||a.center[1]-b.center[1]);
+  const nearestNode=(x,y)=>{let id=0,bd=Infinity;for(let i=0;i<nodes.length;i++){const d=(nodes[i].x-x)**2+(nodes[i].y-y)**2;if(d<bd){bd=d;id=i}}return id};
+  const used=new Set();
+  for(let i=0;i<this.w.buildings.length;i++){const b=this.w.buildings[i];let chosen=null;for(let k=0;k<real.length;k++){const candidate=real[(i*37+k)%real.length];if(!used.has(candidate.id)){chosen=candidate;used.add(candidate.id);break}}if(!chosen)chosen=real[i%real.length];const x=(chosen.center[1]-B.w)*70000,y=(chosen.center[0]-B.s)*111000,n=nodes[nearestNode(x,y)];b.x=n.x;b.y=n.y;b.lat=chosen.center[0];b.lon=chosen.center[1];}
+  for(const c of this.w.citizens){const home=this.w.buildings.find(b=>b.id===c.homeId);if(home){c.x=home.x;c.y=home.y;c.tx=home.x;c.ty=home.y;c.route=[];c.routeIndex=0}}
   this.map.fitBounds(bounds,{padding:[8,8]});
   this.showMapStatus(this.realBuildings.length+" edifici e "+roads.length+" tracciati OSM caricati");
  }
@@ -64,11 +75,11 @@ export class CityRenderer{
   this.agentLayer.clearLayers();
   // I punti degli agenti sono proiettati sulla rete stradale reale: nessun reticolo di isolati inventato.
   for(const c of this.w.citizens){
-   const raw=this.geo(c.x,c.y),ll=this.snapToRoad(raw),working=c.activity==="Al lavoro",shopping=c.activity==="A fare acquisti";
+   const ll=this.geo(c.x,c.y),working=c.activity==="Al lavoro",shopping=c.activity==="A fare acquisti";
    const marker=L.circleMarker(ll,{radius:this.w.selectedId===c.id?6:2.8,color:"#fff",weight:1,fillColor:working?"#356b9c":shopping?"#bd7548":"#283d31",fillOpacity:.96});
    marker.on("click",e=>{L.DomEvent.stopPropagation(e);this.onSelect({kind:"citizen",id:c.id})});marker.addTo(this.agentLayer);
   }
-  if(this.w.selectedId){const c=this.w.citizens.find(x=>x.id===this.w.selectedId);if(c){const ll=this.snapToRoad(this.geo(c.x,c.y));L.circleMarker(ll,{radius:12,color:"#a6d69b",weight:2,fill:false,interactive:false}).addTo(this.agentLayer)}}
+  if(this.w.selectedId){const c=this.w.citizens.find(x=>x.id===this.w.selectedId);if(c){const ll=this.geo(c.x,c.y);L.circleMarker(ll,{radius:12,color:"#a6d69b",weight:2,fill:false,interactive:false}).addTo(this.agentLayer)}}
  }
- follow(c){const ll=this.snapToRoad(this.geo(c.x,c.y));this.map.setView(ll,Math.max(this.map.getZoom(),18),{animate:true})}
+ follow(c){const ll=this.geo(c.x,c.y);this.map.setView(ll,Math.max(this.map.getZoom(),18),{animate:true})}
 }
