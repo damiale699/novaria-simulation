@@ -89,14 +89,14 @@ function moveCitizen(c,w,minutes){
 function recordMemory(c,text,w){c.memory.unshift({day:w.time.day,text});if(c.memory.length>30)c.memory.pop();c.history.unshift({day:w.time.day,text});if(c.history.length>30)c.history.pop()}
 function updateNeeds(c,minutes){
  c.need.hunger=clamp(c.need.hunger+minutes*.035,0,100);
- c.need.energy=clamp(c.need.energy+minutes*((c.activity==="A casa"&&c.need.energy<95)?-.045:.012),0,100);
+ c.need.energy=clamp(c.need.energy+minutes*(c.activity==="A casa"?.065:-.012),0,100);
  c.need.social=clamp(c.need.social+minutes*.012,0,100);
  c.need.belonging=clamp(c.need.belonging+minutes*.0015,0,100);
  c.happiness=clamp(c.happiness+(c.need.hunger<35&&c.need.social<55?.015:-.008)*minutes,0,100);
 }
 function hourlyEconomy(w){
  const h=w.time.hour;
- if(h===17&&w.time.minute===0){
+ if(h===16&&w.time.minute===0){
   for(const c of w.citizens){if(c.activity==="Al lavoro"&&c.income>0){const wage=c.income/22;c.money+=wage;const company=w.businesses.find(b=>b.buildingId===c.workId);if(company){company.balance-=wage;company.costs+=wage}w.stats.wagesPaid+=wage}}
  }
  if(h===19&&w.time.minute===0){
