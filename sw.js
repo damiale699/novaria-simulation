@@ -1,6 +1,6 @@
-// NOVARIA PWA service worker — mobile city simulation v12.
-const CACHE="novaria-pwa-v12";
-const CORE=["./","./manifest.webmanifest","./icon.svg","./city/index.html","./city/app.js","./city/engine.js","./city/renderer-v2.js","./city/engine-v2.js","./city/app-v2.js","./city/style-v2.css"];
+// NOVARIA PWA service worker — mobile city simulation v13.
+const CACHE="novaria-pwa-v13";
+const CORE=["./","./manifest.webmanifest","./icon.svg","./city/index.html","./city/renderer-v2.js","./city/engine-v2.js","./city/app-v2.js","./city/style-v2.css"];
 self.addEventListener("install",event=>{
  event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
@@ -24,7 +24,7 @@ self.addEventListener("fetch",event=>{
   const cache=await caches.open(CACHE);
   if(isAppAsset){
    try{const response=await fetch(new Request(request,{cache:"no-store"}));if(response.ok)await cache.put(request,response.clone());return response}
-   catch(error){return (await cache.match(request))||(await cache.match("./"))||Response.error()}
+   catch(error){return (await cache.match(request))||(await cache.match(request,{ignoreSearch:true}))||(await cache.match("./"))||Response.error()}
   }
   const cached=await cache.match(request);if(cached)return cached;
   try{const response=await fetch(request);if(response.ok)await cache.put(request,response.clone());return response}catch(error){return Response.error()}
