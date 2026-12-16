@@ -2,14 +2,29 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#17251e">
-<meta http-equiv="refresh" content="0;url=../">
-<title>NOVARIA — apertura</title>
-<script>location.replace("../");</script>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NOVARIA">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg">
+<link rel="apple-touch-icon" href="../icon.svg">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<title>NOVARIA — Verdello</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#17251e;color:#eef3e9;font:14px system-ui,-apple-system,sans-serif}.app{height:100vh;height:100dvh;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}header{height:58px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 14px;background:#1a2a20}.brand{font-weight:900;letter-spacing:3px}.brand small{display:block;font-size:9px;color:#a6c2a8;letter-spacing:1px}#clock{color:#c6dfbd;font-weight:700}#map{flex:1;min-height:0;background:#dfe4d8}.leaflet-container{font:12px system-ui}.leaflet-control-attribution{font-size:9px!important}.bottom{background:#1a2a20;padding:9px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}.bottom button,.bottom select{border:1px solid #506854;border-radius:9px;padding:9px 11px;background:#2b4032;color:#fff;font-weight:700}.bottom .primary{background:#b4d7a8;color:#18251b;border:0}.stats{font-size:11px;color:#c1d0bf}.note{font-size:10px;color:#91a493;text-align:center;background:#1a2a20;padding:4px}.panel{position:absolute;z-index:1000;right:10px;top:66px;bottom:94px;width:min(290px,84vw);overflow:auto;background:#17251ef2;border:1px solid #506854;border-radius:14px;padding:14px;display:none}.panel.show{display:block}.panel button{float:right;background:#304534;color:white;border:0;border-radius:7px;padding:6px 9px}.panel h2{font-size:18px;margin:4px 0 12px}.panel p{border-bottom:1px solid #354638;padding:8px 0;margin:0}.tag{color:#b9dfa9;font-size:11px}@media(max-width:390px){.bottom{padding:7px;gap:4px}.bottom button,.bottom select{padding:8px 7px}}
+</style>
 </head>
-<body style="background:#17251e;color:#eef3e9;font:16px system-ui;padding:24px">
-Apertura della mappa reale di Verdello…
-<a href="../">Apri NOVARIA</a>
-</body>
-</html>
+<body>
+<main class="app">
+<header><div class="brand">NOVARIA<small>VERDELLO · MAPPA REALE</small></div><div id="clock">Giorno 1 · 06:00</div></header>
+<div id="map" aria-label="Mappa reale di Verdello"></div>
+<aside class="panel" id="panel"><button id="close">✕</button><h2 id="ptitle">Abitante</h2><div id="pbody"></div></aside>
+<nav class="bottom"><div class="stats" id="stats">100 abitanti simulati</div><div style="display:flex;gap:5px"><button id="reset">↺</button><button id="step">+1 ora</button><button class="primary" id="play">▶ Avvia</button><select id="speed"><option value="1">1×</option><option value="3">3×</option><option value="8">8×</option></select></div></nav>
+<div class="note">Cartografia © OpenStreetMap contributors · abitanti e attività sono simulati</div>
+</main>
+<script type="module" src="./app.js"></script>
+<script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{}));</script>
+</body></html>
