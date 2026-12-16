@@ -25,5 +25,5 @@ button,select{font:inherit}.toolbar button,.toolbar select{height:40px;min-width
 <aside class="panel" id="panel"><button id="close">Chiudi</button><h2 id="ptitle">Abitante</h2><div id="pbody"></div></aside>
 <nav class="toolbar"><div class="stats" id="stats"><strong>100</strong> residenti simulati</div><button id="reset" aria-label="Riavvia">↺</button><button id="step">+1h</button><button class="primary" id="play">▶</button><select id="speed" aria-label="Velocità"><option value="1">1×</option><option value="3">3×</option><option value="8">8×</option></select></nav>
 <div class="map-credit">© OpenStreetMap</div>
-<script type="module" src="./app.js"></script><script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("../sw.js").catch(()=>{}));</script>
+<script type="module" src="./app.js"></script><script>if("serviceWorker"in navigator)addEventListener("load",async()=>{try{const reg=await navigator.serviceWorker.register("../sw.js",{scope:"../",updateViaCache:"none"});reg.update().catch(()=>{});document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")reg.update().catch(()=>{})})}catch(e){console.warn("NOVARIA update check",e)}});</script>
 </body></html>
