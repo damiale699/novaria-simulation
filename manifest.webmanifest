@@ -1,0 +1,20 @@
+{
+  "name": "NOVARIA — La città viva",
+  "short_name": "NOVARIA",
+  "description": "Un esperimento sociale: osserva una città simulata in evoluzione.",
+  "lang": "it-IT",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#111a15",
+  "theme_color": "#17251e",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
