@@ -32,6 +32,6 @@ $("#play").onclick=()=>{world.paused=!world.paused;$("#play").textContent=world.
 $("#speed").onchange=e=>{world.speed=Number(e.target.value)};
 $("#closeInspector").onclick=()=>showInspector(null);
 $("#reset").onclick=()=>{if(confirm("Vuoi ricominciare NOVARIA da zero?")){localStorage.removeItem("novaria-world-v2");world=createWorld();showInspector(null);render();}};
-$("#follow").onclick=()=>{const c=selected();if(c){renderer.cam.x=c.x;renderer.cam.y=c.y;renderer.cam.z=Math.max(renderer.cam.z,1.1);renderer.draw();}};
+$("#follow").onclick=()=>{const c=selected();if(c){renderer.follow(c);}};
 setInterval(()=>{if(!world.paused)tick(world.speed||1)},1000);
 render();
