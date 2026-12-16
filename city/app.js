@@ -1,8 +1,8 @@
-import {createWorld,stepWorld,fmtTime} from "./engine.js";
+import {createWorld,stepWorld,fmtTime,RNG} from "./engine.js";
 import {CityRenderer} from "./renderer.js";
 const $=s=>document.querySelector(s);
 let world=load(),renderer;
-function load(){try{const x=localStorage.getItem("novaria-world-v2");if(x)return JSON.parse(x)}catch{}return createWorld();}
+function load(){try{const raw=localStorage.getItem("novaria-world-v2");if(raw){const x=JSON.parse(raw);const rngState=x.rng?.s;x.rng=new RNG(x.seed);if(Number.isFinite(rngState))x.rng.s=rngState>>>0;x.paused=true;return x;}}catch{}return createWorld();}
 function save(){localStorage.setItem("novaria-world-v2",JSON.stringify(world));}
 function selected(){return world.citizens.find(c=>c.id===world.selectedId)||null}
 function showInspector(hit){
