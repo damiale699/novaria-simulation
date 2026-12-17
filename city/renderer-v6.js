@@ -67,6 +67,7 @@ export class CityRenderer{
    const center=centerOf(f.line),x=(center[1]-B.w)*70000,y=(center[0]-B.s)*111000,type=classify(f.tags);
    return {id:"osm-way-"+f.osmId,osmId:f.osmId,type,name:f.tags.name||({casa:"Edificio residenziale",fabbrica:"Edificio industriale",negozio:"Edificio commerciale",ufficio:"Edificio per uffici",scuola:"Edificio scolastico",municipio:"Edificio pubblico"}[type]||"Edificio senza nome"),x,y,lat:center[0],lon:center[1],w:30,h:30,capacity:type==="casa"?(f.tags.building==="apartments"?12:5):20,workers:[],owner:null,stock:100,open:true,visitors:0,osmTags:f.tags,osmWayId:f.osmId,footprint:true,osmUnmatched:false,line:f.line};
   });
+  for(const b of buildings){if(b.type==="edificio"&&industrial.some(z=>inPoly([b.lat,b.lon],z.line))){b.type="fabbrica";b.zone="industriale";b.name=b.osmTags.name||"Edificio industriale";}}
   const pointFor=(p)=>[ (p.center[1]-B.w)*70000,(p.center[0]-B.s)*111000 ];
   const businesses=[];
   for(const p of placeEls){
