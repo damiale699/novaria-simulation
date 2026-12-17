@@ -34,6 +34,7 @@ function inspect(hit){
    line("Abitazione",home?.name||(c.osmUnplaced?"Non localizzato: manca una casa reale mappata":"—"))+
    line("Occupazione",c.job+(c.workplaceBusinessId?" · "+(world.businesses.find(b=>b.id===c.workplaceBusinessId)?.name||work?.name||""):""))+
    line("Reddito mensile","€ "+Math.round(c.income).toLocaleString("it-IT"))+
+   line("Sostegno al reddito",c.job==="Disoccupato"&&c.previousIncome&&world.time.day<=(c.benefitEndDay||0)?"Indennità teorica fino al giorno "+c.benefitEndDay:"Nessuna indennità attiva")+
    line("Denaro personale","€ "+Math.round(c.money).toLocaleString("it-IT"))+
    line("Bilancio familiare",(()=>{const h=world.households.find(x=>x.id===c.householdId);return h?"Conto "+householdMoney(h.balance)+" · debito "+householdMoney(h.debt)+" · arretrati "+householdMoney(h.arrears):"Non disponibile"})())+
    line("Casa e spese",(()=>{const h=world.households.find(x=>x.id===c.householdId);return h?(h.tenure==="affitto"?"In affitto":"Proprietà")+" · canone/mutuo "+householdMoney((h.monthlyRent||0)+(h.mortgage||0))+"/mese · bollette e spese essenziali "+householdMoney((h.monthlyUtilities||0)+(h.monthlyFood||0)+(h.monthlyTransport||0)+(h.monthlyHealth||0)+(h.monthlySchool||0))+"/mese":"Non disponibile"})())+
@@ -83,6 +84,7 @@ function inspect(hit){
     line("Ricavi e costi cumulati",money(company.revenue)+" / "+money(company.costs))+
     line("Margine simulato",(company.margin||0).toFixed(1)+"%")+
     line("Imposte accantonate",money(company.taxAccrual))+
+    line("Utili distribuiti ai soci",money(company.dividendsPaid))+
     line("Costi per voce","Personale "+money(costs.payroll)+" · affitto "+money(costs.rent)+" · utenze "+money(costs.utilities)+" · forniture "+money(costs.supplies)+" · imposte "+money(costs.tax))+
     line("Costi fissi mensili del modello",money(company.monthlyFixed));
    const operations=line("Clienti oggi / mese",(company.dailyCustomers||0)+" / "+(company.monthlyCustomers||0))+
