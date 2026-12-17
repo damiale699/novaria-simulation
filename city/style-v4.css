@@ -22,3 +22,16 @@
 .company-detail h3{margin:0 0 12px;font-size:17px;line-height:1.25;color:#25332c}
 .company-detail p{margin:8px 0;padding-bottom:7px;border-bottom:1px solid rgba(55,65,58,.08);font-size:13px;line-height:1.4;overflow-wrap:anywhere}
 .company-detail p:last-child{border:0}.company-detail .tag{font-size:10px;letter-spacing:.04em;color:#6b756d;margin-top:12px}
+
+/* NOVARIA v26 — business dossiers */
+.company-detail{padding:12px}
+.company-detail h3{font-size:18px;margin:2px 0 7px}
+.dossier-note{font-size:11px!important;color:#78837a!important;line-height:1.35!important;border:0!important;padding:0 0 10px!important}
+.dossier-section{border-top:1px solid rgba(55,65,58,.12);padding:0}
+.dossier-section summary{list-style:none;cursor:pointer;min-height:43px;display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:800;color:#294536;padding:9px 2px}
+.dossier-section summary::-webkit-details-marker{display:none}
+.dossier-section summary:after{content:"＋";font-size:16px;color:#75867a}
+.dossier-section[open] summary:after{content:"−"}
+.dossier-content{padding:0 2px 9px}
+.dossier-content p{font-size:12px!important;padding:7px 0!important;margin:0!important;line-height:1.4!important}
+.dossier-content p b{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.045em;color:#78857b!important;margin-bottom:2px}
