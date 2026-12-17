@@ -304,6 +304,7 @@ export function stepWorld(w,minutes=10){
  w.time.hour=Math.floor((total%1440)/60);w.time.minute=total%60;
  for(let d=0;d<days;d++){w.time.day++;addEvent(w,"È iniziato un nuovo giorno a NOVARIA.");}
  const elapsed=minutes;
+ businessOperations(w,minutes);
  for(const c of w.citizens){
   updateNeeds(c,elapsed);
   const [dest,label]=targetFor(c,w);
@@ -312,7 +313,7 @@ export function stepWorld(w,minutes=10){
   if(c.need.hunger>94&&c.money>0&&c.activity==="A casa"){c.need.hunger=80;c.money-=3}
   if(c.need.energy<5&&c.activity!=="A casa")c.happiness=clamp(c.happiness-0.1,0,100);
  }
- businessOperations(w,minutes);hourlyEconomy(w);businessMonthClose(w);socialMeetings(w);calendar(w,oldDay);
+ hourlyEconomy(w);businessMonthClose(w);socialMeetings(w);calendar(w,oldDay);
  if(oldHour!==w.time.hour&&w.time.hour===6)addEvent(w,"La città si sveglia: comincia una nuova giornata.");
 }
 export function selectAt(w,x,y){
