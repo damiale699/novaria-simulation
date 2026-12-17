@@ -134,7 +134,7 @@ function initializeHouseholdModels(w){
   hh.monthlyHealth=Math.round(members.length*34);
   hh.monthlySchool=Math.round(members.filter(c=>c.age>=6&&c.age<19).length*26);
   hh.monthlyIncome=0;hh.monthlyExpenses=hh.monthlyExpenses||0;hh.monthlySavings=0;
-  hh.debt=hh.debt||0;hh.arrears=hh.arrears||0;hh.arrearsDays=hh.arrearsDays||0;
+  hh.debt=hh.debt||0;hh.arrears=hh.arrears||0;hh.arrearsDays=hh.arrearsDays||0;hh.housingArrears=hh.housingArrears||0;hh.housingArrearsDays=hh.housingArrearsDays||0;hh.housingStatus=hh.housingStatus||"regolare";
   hh.creditLimit=hh.creditLimit??Math.round(500+members.length*450);
   hh.history=hh.history||[];hh.lastFinanceDay=w.time.day;
   hh.financeInitialized=true;
@@ -155,6 +155,17 @@ function householdDailyClose(w){
    const shortfall=due-paidAmount;
    const availableCredit=Math.max(0,(hh.creditLimit||0)-(hh.debt||0));
    const borrowed=Math.min(shortfall,availableCredit);hh.debt=(hh.debt||0)+borrowed;hh.arrears=(hh.arrears||0)+(shortfall-borrowed);hh.arrearsDays=(hh.arrearsDays||0)+1;
+  }
+  const housingDue=dailyRent+dailyMortgage,housingShortfall=Math.max(0,housingDue-paidAmount);
+  if(housingShortfall>0){hh.housingArrears=(hh.housingArrears||0)+housingShortfall;hh.housingArrearsDays=(hh.housingArrearsDays||0)+1}
+  else{hh.housingArrearsDays=0;hh.housingArrears=Math.max(0,(hh.housingArrears||0)-Math.max(0,paidAmount-essential))}
+  const previousHousingStatus=hh.housingStatus||"regolare";
+  if(hh.housingArrearsDays>=150)hh.housingStatus=hh.tenure==="affitto"?"sfratto esecutivo":"esecuzione immobiliare";
+  else if(hh.housingArrearsDays>=90)hh.housingStatus=hh.tenure==="affitto"?"procedura di sfratto":"rischio pignoramento";
+  else if(hh.arrearsDays>=30)hh.housingStatus="morosità";
+  else if(hh.housingArrearsDays===0)hh.housingStatus="regolare";
+  if(hh.housingStatus!==previousHousingStatus&&["procedura di sfratto","sfratto esecutivo","rischio pignoramento","esecuzione immobiliare"].includes(hh.housingStatus)){
+   addEvent(w,"Famiglia "+hh.id+": situazione abitativa critica ("+hh.housingStatus+").",members.map(c=>c.id));
   }
   if(hh.tenure==="affitto"&&hh.landlordHouseholdId){
    const landlord=(w.households||[]).find(x=>x.id===hh.landlordHouseholdId);
