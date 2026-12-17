@@ -63,17 +63,17 @@ function inspect(hit){
     line("Organico",staff.map(c=>c.name+" ("+c.job+")").join(", ")||"Nessun dipendente assegnato")+
     line("Capacità operativa",company.capacity||0)+
     line("Produttività",Math.round((company.productivity||0)*100)+"% · utilizzo "+Math.round((company.utilization||0)*100)+"%")+
-    line("Clienti oggi",company.dailyCustomers||0)+line("Clienti nel mese",company.monthlyCustomers||0)+line("Ricavi oggi",money(company.dailyRevenue))+line("Ricavi nel mese",money(company.monthlyRevenue))+
-    line("Costi oggi",money(company.dailyCosts))+line("Risultato operativo oggi",money((company.dailyRevenue||0)-(company.dailyCosts||0)))+
+    line("Clienti oggi",company.dailyCustomers||0)+line("Clienti nel mese",company.monthlyCustomers||0)+line("Ricavi oggi",money(company.dailyRevenue))+line("Ricavi nel mese",money((company.monthlyRevenue||0)+(company.dailyRevenue||0)))+
+    line("Costi oggi",money(company.dailyCosts))+line("Risultato operativo oggi",money((company.dailyRevenue||0)-(company.dailyCosts||0)))+line("Costi nel mese",money((company.monthlyCosts||0)+(company.dailyCosts||0)))+line("Risultato nel mese",money((company.monthlyRevenue||0)+(company.dailyRevenue||0)-(company.monthlyCosts||0)-(company.dailyCosts||0)))+
     line("Ricavi cumulati simulati",money(company.revenue))+line("Costi cumulati simulati",money(company.costs))+
     line("Margine simulato",(company.margin||0).toFixed(1)+"%")+
-    line("Liquidità",money(company.balance))+line("Debiti simulati",money(company.debt))+
+    line("Liquidità",money(company.balance))+line("Debiti simulati",money(company.debt))+line("Imposte accantonate",money(company.taxAccrual))+
     line("Patrimonio netto simulato",money(company.netWorth))+
-    line("Scorte",company.stock||0)+line("Valore scorte stimato",money(company.inventoryValue))+line("Materie prime",company.rawMaterials||0)+line("Prodotti finiti",company.finishedGoods||0)+line("Produzione giornaliera",company.dailyProduction||0)+line("Ordini industriali esterni simulati",company.externalOrders||0)+line("Finanziamento pubblico simulato",money(company.publicFunding))+
+    line("Scorte",company.stock||0)+line("Valore scorte stimato",money(company.inventoryValue))+line("Materie prime",company.rawMaterials||0)+line("Prodotti finiti",company.finishedGoods||0)+line("Produzione oggi",company.dailyProduction||0)+line("Produzione nel mese",company.monthlyProduction||0)+line("Ordini industriali esterni simulati",company.externalOrders||0)+line("Finanziamento pubblico simulato",money(company.publicFunding))+
     line("Ordini ai fornitori",company.orders?.length||0)+line("Dettaglio ordini",company.orders?.map(o=>o.supplier+" · "+o.quantity+" unità · consegna "+Math.max(0,o.daysRemaining).toFixed(1)+" giorni").join(" | ")||"Nessun ordine aperto")+
     line("Reputazione simulata",Math.round(company.reputation||0)+"/100 · qualità "+Math.round(company.quality||0)+"/100")+
     line("Costi fissi mensili stimati dal modello",money(company.monthlyFixed))+
-    line("Dettaglio costi","Personale "+money(costs.payroll)+" · affitto "+money(costs.rent)+" · utenze "+money(costs.utilities)+" · forniture "+money(costs.supplies)+" · imposte "+money(costs.tax))+
+    line("Costi cumulati per voce","Personale "+money(costs.payroll)+" · affitto "+money(costs.rent)+" · utenze "+money(costs.utilities)+" · forniture "+money(costs.supplies)+" · imposte "+money(costs.tax))+
     (last?line("Ultima chiusura giornaliera","Giorno "+last.day+" · ricavi "+money(last.revenue)+" · costi "+money(last.costs)+" · clienti "+(last.customers||0)):"")+
     line("Ultime transazioni",company.transactions?.slice(0,5).map(t=>"G"+t.day+" "+t.hour+":00 · "+(typeof t.customer==="string"?(t.customer==="Mercato esterno simulato"?t.customer:world.citizens.find(c=>c.id===t.customer)?.name||t.customer):world.citizens.find(c=>c.id===t.customer)?.name||"Cliente")+" · "+money(t.amount)).join(" | ")||"Nessuna transazione registrata")+
     '<p class="tag">DATI ECONOMICI E PERSONALE SIMULATI · IDENTITÀ GEOGRAFICA OSM</p></section>';
