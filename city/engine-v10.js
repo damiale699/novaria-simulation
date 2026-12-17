@@ -182,7 +182,7 @@ function businessOperations(w,minutes){
  for(const b of w.businesses||[]){
   ensureBusinessModel(b,w);closeBusinessDay(b,w);
   const p=businessProfiles[b.sector]||businessProfiles.servizio;
-  b.openNow=b.active!==false&&w.time.hour>=p.opening[0]&&w.time.hour<p.opening[1];
+  b.openNow=b.active!==false&&businessIsOpen(b,w,p);
   const staff=(b.employees||[]).map(id=>w.citizens.find(c=>c.id===id)).filter(Boolean);
   const present=staff.filter(c=>c.activity==="Al lavoro").length;
   b.presentEmployees=present;
