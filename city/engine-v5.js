@@ -77,11 +77,13 @@ function chooseShop(c,w){
  return shops.reduce((best,b)=>!best||dist(c,b)<dist(c,best)?b:best,null);
 }
 function targetFor(c,w){
- const h=w.time.hour,home=w.buildings.find(b=>b.id===c.homeId),work=w.buildings.find(b=>b.id===c.workId);
- if(c.age<6)return [home,"A casa"];if(c.age<18){if(h>=8&&h<13)return [w.buildings.find(b=>b.type==="scuola")||home,"A scuola"];return [home,"A casa"]}
+ const h=w.time.hour,rawHome=w.buildings.find(b=>b.id===c.homeId),home=rawHome&&!rawHome.osmUnmatched?rawHome:null,rawWork=w.buildings.find(b=>b.id===c.workId),work=rawWork&&!rawWork.osmUnmatched?rawWork:null;
+ if(!home)return [null,"Non localizzato"];
+ if(c.age<6)return [home,"A casa"];
+ if(c.age<18){if(h>=8&&h<13)return [w.buildings.find(b=>b.type==="scuola"&&!b.osmUnmatched)||home,"A scuola"];return [home,"A casa"]}
  if(h>=8&&h<17&&work&&c.job!=="Pensionato"&&c.job!=="Disoccupato")return [work,"Al lavoro"];
  if(h>=17&&h<20&&c.need.hunger>54)return [chooseShop(c,w),"A fare acquisti"];
- if(h>=18&&h<21&&c.need.social>62)return [w.buildings.find(b=>b.type==="parco")||chooseShop(c,w),"In giro"];
+ if(h>=18&&h<21&&c.need.social>62)return [w.buildings.find(b=>b.type==="parco"&&!b.osmUnmatched)||chooseShop(c,w),"In giro"];
  return [home,"A casa"];
 }
 function moveCitizen(c,w,minutes){
