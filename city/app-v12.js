@@ -49,7 +49,7 @@ function inspect(hit){
   const companyPanel=company=>{
    const staff=(company.employees||[]).map(id=>world.citizens.find(c=>c.id===id)).filter(Boolean);
    const costs=company.costBreakdown||{};
-   const last=company.history?.[0];
+   const lastDaily=company.history?.find(x=>x.day!==undefined);const lastMonth=company.history?.find(x=>x.monthlyRevenue!==undefined);
    return '<section class="company-detail"><h3>'+company.name+'</h3>'+
     line("Settore",company.category||company.sector)+
     (company.brand?line("Marchio",company.brand):"")+
@@ -60,7 +60,7 @@ function inspect(hit){
     (company.openingHours?line("Orari OSM",company.openingHours):line("Orari","Orario standard simulato, non verificato"))+
     line("Stato operativo simulato",company.active===false?"Sospesa nella simulazione":company.openNow?"Aperta ora":"Chiusa ora")+
     line("Dipendenti simulati",staff.length+" · presenti ora "+(company.presentEmployees||0))+
-    line("Organico",staff.map(c=>c.name+" ("+c.job+")").join(", ")||"Nessun dipendente assegnato")+
+    line("Organico e costo del personale",staff.map(c=>c.name+" · "+c.job+" · "+money(c.income)+"/mese · skill "+(c.skills?.work||0)+"/100 · "+(c.activity==="Al lavoro"?"presente":"non presente")).join(" | ")||"Nessun dipendente assegnato")+
     line("Capacità operativa",company.capacity||0)+
     line("Produttività",Math.round((company.productivity||0)*100)+"% · utilizzo "+Math.round((company.utilization||0)*100)+"%")+
     line("Clienti oggi",company.dailyCustomers||0)+line("Clienti nel mese",company.monthlyCustomers||0)+line("Ricavi oggi",money(company.dailyRevenue))+line("Ricavi nel mese",money((company.monthlyRevenue||0)+(company.dailyRevenue||0)))+
@@ -74,7 +74,10 @@ function inspect(hit){
     line("Reputazione simulata",Math.round(company.reputation||0)+"/100 · qualità "+Math.round(company.quality||0)+"/100")+
     line("Costi fissi mensili stimati dal modello",money(company.monthlyFixed))+
     line("Costi cumulati per voce","Personale "+money(costs.payroll)+" · affitto "+money(costs.rent)+" · utenze "+money(costs.utilities)+" · forniture "+money(costs.supplies)+" · imposte "+money(costs.tax))+
-    (last?line("Ultima chiusura giornaliera","Giorno "+last.day+" · ricavi "+money(last.revenue)+" · costi "+money(last.costs)+" · clienti "+(last.customers||0)):"")+
+    (lastDaily?line("Ultima chiusura giornaliera","Giorno "+lastDaily.day+" · ricavi "+money(lastDaily.revenue)+" · costi "+money(lastDaily.costs)+" · clienti "+(lastDaily.customers||0)):"")+
+    (lastMonth?line("Ultimo bilancio mensile",lastMonth.month+"/"+lastMonth.year+" · ricavi "+money(lastMonth.monthlyRevenue)+" · costi "+money(lastMonth.monthlyCosts)+" · utile "+money(lastMonth.monthlyProfit)):"")+
+    line("Andamento ultimi 3 mesi",company.history?.filter(x=>x.monthlyRevenue!==undefined).slice(0,3).map(x=>x.month+"/"+x.year+" · "+money(x.monthlyRevenue-x.monthlyCosts)).join(" | ")||"Non ancora disponibile")+
+    line("Andamento ultimi 7 giorni",company.history?.filter(x=>x.day!==undefined).slice(0,7).map(x=>"G"+x.day+" · "+money(x.profit)).join(" | ")||"Non ancora disponibile")+
     line("Ultime transazioni",company.transactions?.slice(0,5).map(t=>"G"+t.day+" "+t.hour+":00 · "+(typeof t.customer==="string"?(t.customer==="Mercato esterno simulato"?t.customer:world.citizens.find(c=>c.id===t.customer)?.name||t.customer):world.citizens.find(c=>c.id===t.customer)?.name||"Cliente")+" · "+money(t.amount)).join(" | ")||"Nessuna transazione registrata")+
     '<p class="tag">DATI ECONOMICI E PERSONALE SIMULATI · IDENTITÀ GEOGRAFICA OSM</p></section>';
   };
