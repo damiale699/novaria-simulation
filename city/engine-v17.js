@@ -360,6 +360,21 @@ function businessMonthClose(w){
    b.history.unshift({month:w.time.month-1||12,year:w.time.month===1?w.time.year-1:w.time.year,monthlyRevenue:b.monthlyRevenue,monthlyCosts:b.monthlyCosts,monthlyProfit:b.monthlyRevenue-b.monthlyCosts,customers:b.monthlyCustomers,units:b.monthlyUnits,production:b.monthlyProduction||0});
    if(b.history.length>90)b.history.length=90;
    const tax=b.publicService?0:taxableProfit*.22;b.balance-=tax;b.costs+=tax;b.costBreakdown.tax+=tax;b.taxAccrual=0;
+   if(!b.publicService&&taxableProfit>0){
+    const reserve=Math.max(2500,(b.monthlyFixed||1500)*1.5);
+    const dividend=Math.min((taxableProfit-tax)*.25,Math.max(0,b.balance-reserve));
+    if(dividend>0){
+     const owners=b.ownership?.length?b.ownership:[{citizenId:b.ownerId,share:100}];
+     for(const share of owners){
+      const owner=w.citizens.find(c=>c.id===share.citizenId),household=owner&&w.households.find(h=>h.id===owner.householdId);
+      if(!household)continue;
+      const gross=dividend*(share.share||0)/100,net=gross*.85;
+      household.balance=(household.balance||0)+net;household.monthlyIncome=(household.monthlyIncome||0)+net;
+      w.publicFinance.treasury+=gross*.15;
+     }
+     b.balance-=dividend;b.dividendsPaid=(b.dividendsPaid||0)+dividend;
+    }
+   }
    if(b.debt>0){const interest=b.debt*.006;b.balance-=interest;b.costs+=interest;b.costBreakdown.other+=interest}
    b.monthlyRevenue=0;b.monthlyCosts=0;b.monthlyCustomers=0;b.monthlyUnits=0;b.monthlyProduction=0;
   }
