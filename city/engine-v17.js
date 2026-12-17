@@ -42,7 +42,7 @@ export function createWorld(seed=20261217){
  }
  for(const hh of households){const members=hh.members.map(id=>citizens.find(c=>c.id===id));for(let i=0;i<members.length;i++)for(let j=i+1;j<members.length;j++){members[i].relationships.push({id:members[j].id,type:"famiglia",strength:85,trust:90,lastMet:0});members[j].relationships.push({id:members[i].id,type:"famiglia",strength:85,trust:90,lastMet:0})}}
  const world={schemaVersion:2,seed,rng,time:{day:1,hour:6,minute:0,year:2026,month:1},districts,roads,buildings,citizens,households,businesses,events,ledger:[],stats:{transactions:0,visits:0,wagesPaid:0,births:0,deaths:0},selectedId:null,paused:true,roadGraph:null,weather:"sereno",politics:{mayor:"Amministrazione provvisoria",term:0,nextElectionDay:1460}};
- initializeHouseholdModels(world);
+ initializeHouseholdModels(world);initializeBusinessModels(world);
  addEvent(world,"NOVARIA nasce: una comunità di "+citizens.length+" abitanti prende vita.");
  return world;
 }
