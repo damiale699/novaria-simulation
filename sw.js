@@ -1,4 +1,4 @@
-// NOVARIA PWA service worker — mobile city simulation v25.
+// NOVARIA PWA service worker — mobile city simulation v25 — company management release.
 const CACHE="novaria-pwa-v25";
 const CORE=["./","./manifest.webmanifest","./icon.svg","./city/index.html","./city/renderer-v12.js","./city/engine-v13.js","./city/app-v14.js","./city/style-v4.css"];
 self.addEventListener("install",event=>{
