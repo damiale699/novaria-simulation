@@ -182,10 +182,7 @@ function ensureBusinessModel(b,w){
    }
   }
  }
- if(!b.ownerId&&w.citizens?.length){
-  const candidates=w.citizens.filter(c=>c.age>=25&&c.age<=70);
-  if(candidates.length){let hash=2166136261;for(const ch of String(b.id))hash=Math.imul(hash^ch.charCodeAt(0),16777619);const owner=candidates[(hash>>>0)%candidates.length];b.ownerId=owner.id;b.ownerShare=100;b.legalForm="Impresa individuale simulata";}
- }b.history=b.history||[];b.transactions=b.transactions||[];
+ b.history=b.history||[];b.transactions=b.transactions||[];
  b.costBreakdown=b.costBreakdown||{payroll:0,rent:0,utilities:0,supplies:0,tax:0,other:0};
  b.dailyRevenue=b.dailyRevenue||0;b.dailyCosts=b.dailyCosts||0;b.dailyCustomers=b.dailyCustomers||0;b.dailyUnits=b.dailyUnits||0;b.dailyWages=b.dailyWages||0;
  b.openNow=b.active!==false&&businessIsOpen(b,w,p);
