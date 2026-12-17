@@ -69,7 +69,7 @@ function inspect(hit){
     line("Margine simulato",(company.margin||0).toFixed(1)+"%")+
     line("Liquidità",money(company.balance))+line("Debiti simulati",money(company.debt))+
     line("Patrimonio netto simulato",money(company.netWorth))+
-    line("Scorte",company.stock||0)+line("Valore scorte stimato",money(company.inventoryValue))+line("Materie prime",company.rawMaterials||0)+line("Prodotti finiti",company.finishedGoods||0)+line("Produzione giornaliera",company.dailyProduction||0)+line("Ordini industriali esterni simulati",company.externalOrders||0)+
+    line("Scorte",company.stock||0)+line("Valore scorte stimato",money(company.inventoryValue))+line("Materie prime",company.rawMaterials||0)+line("Prodotti finiti",company.finishedGoods||0)+line("Produzione giornaliera",company.dailyProduction||0)+line("Ordini industriali esterni simulati",company.externalOrders||0)+line("Finanziamento pubblico simulato",money(company.publicFunding))+
     line("Ordini ai fornitori",company.orders?.length||0)+line("Dettaglio ordini",company.orders?.map(o=>o.supplier+" · "+o.quantity+" unità · consegna "+Math.max(0,o.daysRemaining).toFixed(1)+" giorni").join(" | ")||"Nessun ordine aperto")+
     line("Reputazione simulata",Math.round(company.reputation||0)+"/100 · qualità "+Math.round(company.quality||0)+"/100")+
     line("Costi fissi mensili stimati dal modello",money(company.monthlyFixed))+
