@@ -391,7 +391,7 @@ function calendar(w,oldDay){
 export function stepWorld(w,minutes=10){
  if(!w.rng||typeof w.rng.next!=="function")w.rng=new RNG(w.seed);
  if(!w.households)w.households=[];if(!w.businesses)w.businesses=[];if(!w.ledger)w.ledger=[];
- const oldDay=w.time.day,oldHour=w.time.hour,total=w.time.hour*60+w.time.minute+minutes,days=Math.floor(total/1440);
+ const oldDay=w.time.day,oldHour=w.time.hour,oldMinute=w.time.minute,total=w.time.hour*60+w.time.minute+minutes,days=Math.floor(total/1440);
  w.time.hour=Math.floor((total%1440)/60);w.time.minute=total%60;
  for(let d=0;d<days;d++){w.time.day++;addEvent(w,"È iniziato un nuovo giorno a NOVARIA.");}
  const elapsed=minutes;
@@ -404,7 +404,7 @@ export function stepWorld(w,minutes=10){
   if(c.need.hunger>94&&c.money>0&&c.activity==="A casa"){c.need.hunger=80;c.money-=3}
   if(c.need.energy<5&&c.activity!=="A casa")c.happiness=clamp(c.happiness-0.1,0,100);
  }
- hourlyEconomy(w);businessMonthClose(w);if(w.time.hour===7&&w.time.minute===0&&w.lastLaborMarketDay!==w.time.day){marketAndLaborPulse(w);w.lastLaborMarketDay=w.time.day}socialMeetings(w);calendar(w,oldDay);
+ hourlyEconomy(w);businessMonthClose(w);const startMinute=oldHour*60+oldMinute,endMinute=w.time.hour*60+w.time.minute,crossedLabor=w.time.day>oldDay?(startMinute<420||endMinute>=420):(startMinute<420&&endMinute>=420);if(crossedLabor&&w.lastLaborMarketDay!==w.time.day){marketAndLaborPulse(w);w.lastLaborMarketDay=w.time.day}socialMeetings(w);calendar(w,oldDay);
  if(oldHour!==w.time.hour&&w.time.hour===6)addEvent(w,"La città si sveglia: comincia una nuova giornata.");
 }
 export function selectAt(w,x,y){
