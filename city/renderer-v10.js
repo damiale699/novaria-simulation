@@ -118,7 +118,7 @@ export class CityRenderer{
   const workPool=businesses.filter(x=>x.active&&x.sector!=="servizio"&&x.sector!=="scuola");
   const workSlots=workPool.flatMap(company=>Array(company.sector==="fabbrica"?24:company.sector==="ufficio"?12:6).fill(company));
   for(const c of this.w.citizens){
-   if(c.nextServiceDay===undefined){const idNum=Number(c.id.replace(/\\D/g,""))||1;c.nextServiceDay=(idNum%18)+2}
+   if(c.nextServiceDay===undefined){const idNum=Number(c.id.replace(/[^0-9]/g,""))||1;c.nextServiceDay=(idNum%18)+2}
    if(c.osmUnplaced){c.workId=null;c.workplaceBusinessId=null;continue}
    const eligible=c.age>=18&&c.age<67&&!["Pensionato","Disoccupato","Studente"].includes(c.job);
    if(eligible&&workSlots.length){const idNum=Number(c.id.replace(/\\D/g,""))||0,index=(Math.imul(idNum,2654435761)>>>0)%workSlots.length,company=workSlots.splice(index,1)[0],b=buildings.find(x=>x.id===company.buildingId);c.workId=b?.id||null;c.workplaceBusinessId=c.workId?company.id:null;if(c.workId){b.workers.push(c.id);company.employees.push(c.id)}else c.job="Disoccupato"}
