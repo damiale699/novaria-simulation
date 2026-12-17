@@ -1,0 +1,60 @@
+:root{color-scheme:light;--forest:#18382d;--cream:#f6f5ee;--glass:rgba(250,250,245,.94);--line:rgba(24,56,45,.13);--muted:#738078}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#e8e9df;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;color:var(--forest)}
+#map{position:fixed;inset:0;background:#e8e9df}.leaflet-container{font:12px system-ui;background:#e8e9df}.leaflet-control-zoom{border:0!important;box-shadow:0 5px 18px #18382d20!important;margin-top:100px!important;margin-right:12px!important}.leaflet-control-zoom a{background:var(--glass)!important;color:var(--forest)!important;border:1px solid var(--line)!important}.leaflet-control-scale-line{background:#ffffffdf;border:1px solid #536257;color:#253329}
+.topbar{position:fixed;z-index:700;top:calc(env(safe-area-inset-top) + 10px);left:12px;right:12px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;pointer-events:none}
+.brand,.time,.metric,.dock,.panel,.activity{background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);box-shadow:0 8px 28px #18382d18}
+.brand{padding:10px 13px;border-radius:15px;min-width:132px;color:var(--forest);font-size:15px;font-weight:900;letter-spacing:2.5px}.brand small{display:block;margin-top:2px;color:#718276;font-size:8px;letter-spacing:1.55px;font-weight:750}
+.topright{display:flex;gap:7px;align-items:center}.time{padding:10px 12px;border-radius:13px;color:var(--forest);font-size:13px;font-weight:850;font-variant-numeric:tabular-nums;white-space:nowrap}.metric{padding:8px 11px;border-radius:13px;color:var(--forest);font-size:10px;font-weight:750;line-height:1.2}.metric strong{display:block;font-size:16px}
+.activity{position:fixed;z-index:650;top:calc(env(safe-area-inset-top) + 67px);left:12px;right:12px;min-height:34px;padding:8px 11px;border-radius:11px;color:#43594c;font-size:10px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}.activity:before{content:"●";color:#6eaa63;margin-right:7px}
+.dock{position:fixed;z-index:700;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);min-height:66px;border-radius:20px;padding:9px;display:flex;align-items:center;gap:8px}.dock-info{flex:1;min-width:0;padding-left:5px;color:#718078;font-size:10px;line-height:1.25}.dock-info strong{display:block;color:var(--forest);font-size:15px;letter-spacing:-.3px}.dock button,.dock select{height:44px;min-width:43px;border-radius:13px;border:1px solid var(--line);background:#fff;color:var(--forest);padding:0 11px;font-size:12px;font-weight:800}.dock .primary{background:var(--forest);color:#fff;border:0;padding:0 16px;min-width:86px}.dock .step{font-size:10px}
+.panel{position:fixed;z-index:800;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 91px);max-height:54vh;overflow:auto;border-radius:21px;padding:17px;display:none;color:var(--forest)}.panel.show{display:block}.panel button{float:right;border:0;background:#e8eee6;color:var(--forest);border-radius:10px;padding:8px 11px;font-weight:700}.panel h2{font-size:22px;letter-spacing:-.6px;margin:2px 0 4px}.panel .tag{color:#7a8a7d;font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:.7px}.panel p{border-top:1px solid var(--line);padding:10px 0;margin:0;font-size:13px;line-height:1.45;color:#45574c}.panel p b{color:#1d3c30}
+.map-credit{position:fixed;z-index:600;right:8px;bottom:calc(env(safe-area-inset-bottom) + 87px);font-size:9px;color:#344b3c;background:#ffffffd9;padding:4px 7px;border-radius:6px;pointer-events:none}
+.novaria-person-icon{background:transparent!important;border:0!important}.person-dot{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;border:1.5px solid #fff;box-shadow:0 1px 5px #14271d55;color:#fff;font-size:7px;font-weight:900}.person-dot.home{background:#557d61}.person-dot.work{background:#497b9d}.person-dot.out{background:#c47b4d}.person-dot.selected{border:2px solid #e8f5b5;box-shadow:0 0 0 3px #254a36aa,0 2px 8px #14271d66}
+.map-status{position:absolute;z-index:500;left:10px;top:10px;max-width:76%;padding:7px 10px;border-radius:9px;background:#18382de8;color:#f5f7ef;font:11px system-ui;pointer-events:none}
+@media(min-width:700px){.topbar{left:22px;right:22px;top:18px}.activity{left:22px;right:auto;top:76px;max-width:460px}.dock{left:22px;right:auto;bottom:22px;width:390px}.panel{left:auto;right:22px;bottom:100px;width:350px}.map-credit{bottom:22px;right:22px}}
+@media(max-width:390px){.brand{min-width:112px;padding:9px 10px;font-size:13px}.metric{padding:7px 8px}.metric strong{font-size:14px}.time{padding:9px 9px;font-size:12px}.dock{gap:6px;padding:7px}.dock button,.dock select{min-width:39px;padding:0 8px}.dock .primary{min-width:76px;padding:0 10px}}
+.legend{position:fixed;z-index:620;left:12px;bottom:calc(env(safe-area-inset-bottom) + 87px);display:flex;gap:9px;padding:7px 9px;border-radius:10px;background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);box-shadow:0 5px 18px #18382d12;color:#506257;font-size:9px;font-weight:750;pointer-events:none}
+.legend span{white-space:nowrap}.legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px}.legend .home{background:#557d61}.legend .work{background:#497b9d}.legend .out{background:#c47b4d}
+@media(min-width:700px){.legend{left:22px;bottom:22px}}
+
+/* Business dossier — compact, readable on mobile */
+.company-detail{margin:16px 0 22px;padding:14px;border:1px solid rgba(55,65,58,.16);border-radius:14px;background:rgba(255,255,255,.72)}
+.company-detail h3{margin:0 0 12px;font-size:17px;line-height:1.25;color:#25332c}
+.company-detail p{margin:8px 0;padding-bottom:7px;border-bottom:1px solid rgba(55,65,58,.08);font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.company-detail p:last-child{border:0}.company-detail .tag{font-size:10px;letter-spacing:.04em;color:#6b756d;margin-top:12px}
+
+/* NOVARIA v26 — business dossiers */
+.company-detail{padding:12px}
+.company-detail h3{font-size:18px;margin:2px 0 7px}
+.dossier-note{font-size:11px!important;color:#78837a!important;line-height:1.35!important;border:0!important;padding:0 0 10px!important}
+.dossier-section{border-top:1px solid rgba(55,65,58,.12);padding:0}
+.dossier-section summary{list-style:none;cursor:pointer;min-height:43px;display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:800;color:#294536;padding:9px 2px}
+.dossier-section summary::-webkit-details-marker{display:none}
+.dossier-section summary:after{content:"＋";font-size:16px;color:#75867a}
+.dossier-section[open] summary:after{content:"−"}
+.dossier-content{padding:0 2px 9px}
+.dossier-content p{font-size:12px!important;padding:7px 0!important;margin:0!important;line-height:1.4!important}
+.dossier-content p b{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.045em;color:#78857b!important;margin-bottom:2px}
+
+/* NOVARIA v30 — visual hierarchy and mobile map legibility */
+.leaflet-container{background:#e9ece7}
+.leaflet-tile{filter:saturate(.72) contrast(.97)}
+.leaflet-control-attribution{background:rgba(255,255,255,.72)!important;color:#69756d!important;font-size:9px!important}
+.leaflet-control-scale{margin-bottom:calc(env(safe-area-inset-bottom) + 92px)!important}
+.person-dot{border-width:1.5px;box-shadow:0 1px 4px #14271d44}
+.legend{opacity:.94}
+@media(max-width:520px){.activity{top:calc(env(safe-area-inset-top) + 65px);max-width:calc(100vw - 24px)}.map-credit{bottom:calc(env(safe-area-inset-bottom) + 82px)}}
+
+/* NOVARIA v31 — map hierarchy, road network and legibility */
+.leaflet-container{background:#e8e7df}
+.leaflet-tile{filter:saturate(.64) brightness(1.025) contrast(.96)}
+.leaflet-control-zoom{margin-top:calc(env(safe-area-inset-top) + 108px)!important}
+.leaflet-control-attribution{font-size:8px!important;background:rgba(255,255,255,.72)!important}
+#map .leaflet-overlay-pane svg{overflow:visible}
+#map .leaflet-interactive{transition:fill-opacity .2s ease,opacity .2s ease}
+.map-status{top:calc(env(safe-area-inset-top) + 112px);left:12px;max-width:calc(100vw - 90px);font-size:10px;line-height:1.35;border-radius:10px;box-shadow:0 2px 12px #24372b20}
+@media(max-width:520px){
+ .activity{top:calc(env(safe-area-inset-top) + 66px);max-width:calc(100vw - 24px)}
+ .legend{bottom:calc(env(safe-area-inset-bottom) + 88px);gap:7px;font-size:8px}
+ .dock{min-height:62px}
+}
