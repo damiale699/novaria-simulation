@@ -1,0 +1,193 @@
+// NOVARIA Simulation Core v5 · walk-speed calibration — deterministic, agent-based local simulation.
+export class RNG{
+ constructor(seed=20261217){this.s=seed>>>0||1}
+ next(){this.s=(1664525*this.s+1013904223)>>>0;return this.s/4294967296}
+ int(a,b){return Math.floor(this.next()*(b-a+1))+a}
+ pick(a){return a[Math.floor(this.next()*a.length)]}
+}
+const first=["Luca","Giulia","Marco","Sara","Matteo","Elena","Andrea","Sofia","Paolo","Chiara","Davide","Alice","Francesco","Martina","Simone","Anna","Michele","Laura","Stefano","Irene","Giorgio","Marta","Fabio","Claudia","Enrico","Valentina","Tommaso","Beatrice","Riccardo","Noemi"];
+const last=["Rossi","Bianchi","Colombo","Romano","Ricci","Marino","Greco","Bruno","Gallo","Conti","Costa","Fontana","Moretti","Barbieri","Lombardi","Villa","Riva","Galli","Sala","Ferri"];
+const jobs=["Impiegato","Insegnante","Commessa","Cuoco","Artigiano","Infermiere","Autista","Tecnico","Studente","Libero professionista","Disoccupato","Pensionato"];
+const traits=["socievole","riservato","ambizioso","pragmatico","generoso","curioso","prudente","impulsivo"];
+const W=1200,H=900;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+export function createWorld(seed=20261217){
+ const rng=new RNG(seed),buildings=[],roads=[],citizens=[],events=[],households=[],businesses=[];
+ const districts=[{id:"centro",name:"Centro",x:0,y:0,w:400,h:450},{id:"nord",name:"Borgo Nuovo",x:400,y:0,w:400,h:450},{id:"sud",name:"Residenziale",x:0,y:450,w:600,h:450},{id:"est",name:"Zona produttiva",x:600,y:450,w:600,h:450}];
+ for(let x=80;x<W;x+=160)roads.push({x1:x,y1:0,x2:x,y2:H});
+ for(let y=80;y<H;y+=160)roads.push({x1:0,y1:y,x2:W,y2:y});
+ const types=[["casa","Casa",34],["negozio","Negozio",12],["ufficio","Ufficio",8],["servizio","Servizio",6],["fabbrica","Azienda",5],["scuola","Scuola",2],["parco","Parco",4],["municipio","Municipio",1],["bar","Bar",5]];
+ let bid=1;
+ for(let y=35;y<H-35;y+=80)for(let x=35;x<W-35;x+=80){
+  if(x%160<55&&y%160<55)continue;
+  const totalWeight=types.reduce((sum,item)=>sum+item[2],0);let roll=rng.int(1,totalWeight),chosenType=types[0];for(const item of types){roll-=item[2];if(roll<=0){chosenType=item;break}}const [type,label]=chosenType;
+  buildings.push({id:"B"+bid++,type,name:(type==="casa"?"Residenza ":label+" ")+bid,x:x+rng.int(-12,12),y:y+rng.int(-12,12),w:type==="casa"?34:42,h:type==="casa"?30:38,capacity:type==="casa"?5:type==="ufficio"?18:12,workers:[],owner:null,stock:rng.int(65,130),open:true,visitors:0});
+ }
+ const homes=buildings.filter(b=>b.type==="casa"),workplaces=buildings.filter(b=>["negozio","ufficio","fabbrica","servizio","scuola","bar","municipio"].includes(b.type));
+ for(const b of workplaces){const business={id:"C"+b.id,name:b.name,buildingId:b.id,sector:b.type,employees:[],balance:rng.int(12000,55000),revenue:0,costs:0,stock:b.stock,active:true};businesses.push(business);b.businessId=business.id}
+ const homePools=homes.map(h=>({home:h,remaining:Math.max(1,Math.min(5,h.capacity))}));
+ let householdSeq=1;
+ while(citizens.length<100&&homePools.some(p=>p.remaining>0)){
+  const available=homePools.filter(p=>p.remaining>0);const pool=rng.pick(available);if(!pool)break;
+  const count=Math.min(100-citizens.length,pool.remaining,rng.int(1,Math.min(3,pool.remaining)));
+  const hh={id:"F"+String(householdSeq++).padStart(3,"0"),homeId:pool.home.id,members:[],balance:rng.int(500,5000),monthlyExpenses:0,history:[]};
+  households.push(hh);pool.remaining-=count;
+  for(let j=0;j<count;j++){
+   const age=rng.int(5,82);let job=age<18?"Studente":age>66?"Pensionato":rng.pick(jobs.slice(0,11));
+   const eligible=workplaces.filter(b=>b.workers.length<b.capacity);const workplace=job==="Pensionato"||job==="Disoccupato"||job==="Studente"?null:(eligible.length?rng.pick(eligible):null);if(!workplace&&age>=18&&age<=66&&job!=="Disoccupato")job="Disoccupato";
+   const c={id:"P"+String(citizens.length+1).padStart(3,"0"),name:rng.pick(first)+" "+rng.pick(last),age,job,trait:rng.pick(traits),homeId:pool.home.id,householdId:hh.id,workId:workplace?.id||null,x:pool.home.x,y:pool.home.y,tx:pool.home.x,ty:pool.home.y,activity:"A casa",destination:"Casa",need:{hunger:rng.int(15,55),energy:rng.int(30,85),social:rng.int(20,80),safety:rng.int(5,20),belonging:rng.int(10,55)},money:rng.int(200,4500),income:job==="Pensionato"?rng.int(850,1450):job==="Disoccupato"||job==="Studente"?0:rng.int(1150,2600),happiness:rng.int(48,85),relationships:[],history:[],memory:[],skills:{work:rng.int(15,85),social:rng.int(15,85)},goal:rng.pick(["risparmiare","fare carriera","stare con la famiglia","conoscere persone","migliorare la casa"]),speed:.35+rng.next()*.35,route:[],routeIndex:0,lastPlan:"",lastPayDay:0};
+   citizens.push(c);hh.members.push(c.id);if(workplace){workplace.workers.push(c.id);const company=businesses.find(x=>x.buildingId===workplace.id);if(company)company.employees.push(c.id)}
+  }
+ }
+ for(const hh of households){const members=hh.members.map(id=>citizens.find(c=>c.id===id));for(let i=0;i<members.length;i++)for(let j=i+1;j<members.length;j++){members[i].relationships.push({id:members[j].id,type:"famiglia",strength:85,trust:90,lastMet:0});members[j].relationships.push({id:members[i].id,type:"famiglia",strength:85,trust:90,lastMet:0})}}
+ const world={schemaVersion:2,seed,rng,time:{day:1,hour:6,minute:0,year:2026,month:1},districts,roads,buildings,citizens,households,businesses,events,ledger:[],stats:{transactions:0,visits:0,wagesPaid:0,births:0,deaths:0},selectedId:null,paused:true,roadGraph:null,weather:"sereno",politics:{mayor:"Amministrazione provvisoria",term:0,nextElectionDay:1460}};
+ addEvent(world,"NOVARIA nasce: una comunità di "+citizens.length+" abitanti prende vita.");
+ return world;
+}
+export function addEvent(w,text,people=[]){
+ const event={id:"E"+(w.events.length+1),day:w.time.day,hour:w.time.hour,year:w.time.year,text,people};
+ w.events.unshift(event);if(w.events.length>120)w.events.pop();
+ if(!w.ledger)w.ledger=[];w.ledger.unshift({...event});if(w.ledger.length>500)w.ledger.pop();
+}
+function nearestRoadNode(graph,x,y){
+ let best=0,bd=Infinity;for(let i=0;i<graph.nodes.length;i++){const n=graph.nodes[i],d=(n.x-x)**2+(n.y-y)**2;if(d<bd){bd=d;best=i}}return best;
+}
+function heapPush(h,item){h.push(item);let i=h.length-1;while(i>0){const p=(i-1)>>1;if(h[p].cost<=item.cost)break;h[i]=h[p];i=p}h[i]=item}
+function heapPop(h){const root=h[0],last=h.pop();if(h.length){let i=0;while(true){let l=i*2+1,r=l+1,s=i;if(l<h.length&&h[l].cost<h[s].cost)s=l;if(r<h.length&&h[r].cost<h[s].cost)s=r;if(s===i)break;h[i]=h[s];i=s}h[i]=last}return root}
+function findRoadRoute(graph,start,end){
+ const a=nearestRoadNode(graph,start.x,start.y),b=nearestRoadNode(graph,end.x,end.y);if(a===b)return [graph.nodes[a]];
+ const d=new Float64Array(graph.nodes.length);d.fill(Infinity);d[a]=0;const prev=new Int32Array(graph.nodes.length);prev.fill(-1);const heap=[];heapPush(heap,{id:a,cost:0});
+ while(heap.length){const cur=heapPop(heap),u=cur.id;if(cur.cost!==d[u])continue;if(u===b)break;for(const e of graph.edges[u]){const nd=cur.cost+e.cost;if(nd<d[e.to]){d[e.to]=nd;prev[e.to]=u;heapPush(heap,{id:e.to,cost:nd})}}}
+ if(!Number.isFinite(d[b]))return [];const path=[];for(let v=b;v!==-1;v=prev[v]){path.push(graph.nodes[v]);if(v===a)break}return path.reverse();
+}
+function setDestination(c,b,label,w){
+ if(!b)return;
+ c.tx=b.x;c.ty=b.y;c.destination=b.name;c.activity=label;c.route=[];
+ if(w.roadGraph?.nodes?.length){
+  const path=findRoadRoute(w.roadGraph,{x:c.x,y:c.y},{x:b.x,y:b.y});
+  if(path.length)c.route=[...path,{x:b.x,y:b.y}];
+ }
+ if(!c.route.length)c.route=[{x:b.x,y:b.y}];
+ c.routeIndex=0;c.lastPlan=label+" → "+b.name;
+}
+function chooseShop(c,w){
+ const shops=w.buildings.filter(b=>["negozio","bar"].includes(b.type)&&b.open);
+ if(!shops.length)return w.buildings.find(b=>b.type==="parco")||w.buildings.find(b=>b.id===c.homeId);
+ return shops.reduce((best,b)=>!best||dist(c,b)<dist(c,best)?b:best,null);
+}
+function targetFor(c,w){
+ const h=w.time.hour,home=w.buildings.find(b=>b.id===c.homeId),work=w.buildings.find(b=>b.id===c.workId);
+ if(c.age<6)return [home,"A casa"];if(c.age<18){if(h>=8&&h<13)return [w.buildings.find(b=>b.type==="scuola")||home,"A scuola"];return [home,"A casa"]}
+ if(h>=8&&h<17&&work&&c.job!=="Pensionato"&&c.job!=="Disoccupato")return [work,"Al lavoro"];
+ if(h>=17&&h<20&&c.need.hunger>54)return [chooseShop(c,w),"A fare acquisti"];
+ if(h>=18&&h<21&&c.need.social>62)return [w.buildings.find(b=>b.type==="parco")||chooseShop(c,w),"In giro"];
+ return [home,"A casa"];
+}
+function moveCitizen(c,w,minutes){
+ const route=c.route||[],target=route[c.routeIndex]||{x:c.tx,y:c.ty};
+ let dx=target.x-c.x,dy=target.y-c.y,d=Math.hypot(dx,dy),remaining=c.speed*minutes*80;
+ while(d<=remaining&&c.routeIndex<route.length-1){
+  c.x=target.x;c.y=target.y;remaining-=d;c.routeIndex++;
+  const next=route[c.routeIndex];dx=next.x-c.x;dy=next.y-c.y;d=Math.hypot(dx,dy);
+ }
+ if(d>0.5){const amount=Math.min(d,remaining);c.x+=dx/d*amount}
+ else if(c.routeIndex>=route.length-1){c.x=c.tx;c.y=c.ty}
+}
+function recordMemory(c,text,w){c.memory.unshift({day:w.time.day,text});if(c.memory.length>30)c.memory.pop();c.history.unshift({day:w.time.day,text});if(c.history.length>30)c.history.pop()}
+function updateNeeds(c,minutes){
+ c.need.hunger=clamp(c.need.hunger+minutes*.035,0,100);
+ c.need.energy=clamp(c.need.energy+minutes*(c.activity==="A casa"?.065:-.012),0,100);
+ c.need.social=clamp(c.need.social+minutes*.012,0,100);
+ c.need.belonging=clamp(c.need.belonging+minutes*.0015,0,100);
+ c.happiness=clamp(c.happiness+(c.need.hunger<35&&c.need.social<55?.015:-.008)*minutes,0,100);
+}
+function hourlyEconomy(w){
+ const h=w.time.hour;
+ if(h===16&&w.time.minute===0){
+  for(const c of w.citizens){if(c.activity==="Al lavoro"&&c.income>0){const wage=c.income/22;c.money+=wage;const company=w.businesses.find(b=>b.buildingId===c.workId);if(company){company.balance-=wage;company.costs+=wage}w.stats.wagesPaid+=wage}}
+ }
+ if(h===19&&w.time.minute===0){
+  for(const c of w.citizens.filter(x=>x.activity==="A fare acquisti"&&x.money>0)){
+   const shop=chooseShop(c,w);if(!shop)continue;const amount=Math.min(c.money,Math.round(5+c.need.hunger*.12));c.money-=amount;shop.stock=Math.max(0,shop.stock-1);const company=w.businesses.find(b=>b.buildingId===shop.id);if(company){company.balance+=amount;company.revenue+=amount}c.need.hunger=Math.max(0,c.need.hunger-amount*.55);w.stats.transactions++;w.ledger.unshift({day:w.time.day,hour:h,text:c.name+" ha speso €"+amount+" da "+shop.name,people:[c.id]});if(w.ledger.length>500)w.ledger.pop();
+  }
+ }
+ if(h===23&&w.time.minute===0){for(const hh of w.households){const spend=hh.members.length*2;hh.balance=Math.max(0,hh.balance-spend);hh.monthlyExpenses+=spend}}
+}
+function socialMeetings(w){
+ if(w.time.minute!==0||w.time.hour%2!==0)return;
+ const active=w.citizens.filter(c=>c.activity==="In giro"||c.activity==="A fare acquisti"||c.activity==="Al lavoro");
+ for(let i=0;i<active.length;i++){const a=active[i];if(w.rng.next()>.12)continue;const b=active.find(x=>x.id!==a.id&&dist(x,a)<38);if(!b)continue;
+  let rel=a.relationships.find(x=>x.id===b.id);if(!rel){rel={id:b.id,type:"conoscente",strength:5,trust:15,lastMet:w.time.day};a.relationships.push(rel);b.relationships.push({id:a.id,type:"conoscente",strength:5,trust:15,lastMet:w.time.day})}
+  rel.strength=clamp(rel.strength+1,0,100);rel.lastMet=w.time.day;const back=b.relationships.find(x=>x.id===a.id);if(back){back.strength=clamp(back.strength+1,0,100);back.lastMet=w.time.day}
+  a.need.social=clamp(a.need.social-9,0,100);b.need.social=clamp(b.need.social-9,0,100);w.stats.visits++;
+  if(w.rng.next()<.08){const msg=a.name+" ha incontrato "+b.name+" a "+(a.destination||"Verdello")+".";
+   addEvent(w,msg,[a.id,b.id]);recordMemory(a,"Ha incontrato "+b.name+".",w);recordMemory(b,"Ha incontrato "+a.name+".",w)}
+ }
+}
+function removeCitizen(w,c){
+ const hh=w.households.find(x=>x.id===c.householdId);
+ if(hh){hh.members=hh.members.filter(id=>id!==c.id);if(!hh.members.length)w.households=w.households.filter(x=>x.id!==hh.id)}
+ for(const other of w.citizens)other.relationships=other.relationships.filter(r=>r.id!==c.id);
+ for(const b of w.buildings)b.workers=b.workers.filter(id=>id!==c.id);
+ for(const b of w.businesses)b.employees=b.employees.filter(id=>id!==c.id);
+ w.citizens=w.citizens.filter(x=>x.id!==c.id);
+}
+function addNewborn(w,hh){
+ const home=w.buildings.find(b=>b.id===hh.homeId);if(!home)return null;
+ const id="P"+String(Math.max(0,...w.citizens.map(c=>Number(c.id.slice(1))||0))+1).padStart(3,"0");
+ const c={id,name:w.rng.pick(first)+" "+w.rng.pick(last),age:0,job:"Neonato",trait:w.rng.pick(traits),homeId:home.id,householdId:hh.id,workId:null,x:home.x,y:home.y,tx:home.x,ty:home.y,activity:"A casa",destination:home.name,need:{hunger:25,energy:65,social:25,safety:5,belonging:10},money:0,income:0,happiness:72,relationships:[],history:[],memory:[{day:w.time.day,text:"È nato/a a NOVARIA."}],skills:{work:0,social:5},goal:"crescere e scoprire il mondo",speed:.25,route:[],routeIndex:0,lastPlan:"",lastPayDay:0};
+ for(const memberId of hh.members){const member=w.citizens.find(x=>x.id===memberId);if(member){c.relationships.push({id:member.id,type:"famiglia",strength:90,trust:95,lastMet:w.time.day});member.relationships.push({id:c.id,type:"famiglia",strength:90,trust:95,lastMet:w.time.day})}}
+ hh.members.push(c.id);w.citizens.push(c);w.stats.births=(w.stats.births||0)+1;
+ addEvent(w,c.name+" è nato/a nella famiglia "+hh.id+".",[c.id,...hh.members.filter(id=>id!==c.id)]);
+ return c;
+}
+function demographics(w){
+ const deaths=[];
+ for(const c of w.citizens){
+  if(c.age<100)c.age+=1/12;
+  const monthlyRisk=c.age>=90?.004:c.age>=85?.002:c.age>=75?.0006:c.age>=65?.00015:.000015;
+  if(w.rng.next()<monthlyRisk)deaths.push(c);
+ }
+ for(const c of deaths){addEvent(w,c.name+" è venuto/a a mancare. La comunità lo/la ricorderà.",[c.id]);removeCitizen(w,c);w.stats.deaths=(w.stats.deaths||0)+1}
+ for(const hh of [...w.households]){
+  if(hh.members.length>=5)continue;
+  const home=w.buildings.find(b=>b.id===hh.homeId);if(!home)continue;
+  const occupancy=w.citizens.filter(c=>c.homeId===home.id).length;if(occupancy>=home.capacity)continue;
+  const adults=hh.members.map(id=>w.citizens.find(c=>c.id===id)).filter(c=>c&&c.age>=22&&c.age<=42);
+  if(adults.length&&w.rng.next()<.0025){addNewborn(w,hh);break}
+ }
+}
+function calendar(w,oldDay){
+ if(w.time.day===oldDay)return;
+ if(w.time.day%7===0)addEvent(w,"È terminata un'altra settimana a Verdello.");
+ if(w.time.day%30===0){
+  w.time.month++;if(w.time.month>12){w.time.month=1;w.time.year++}
+  demographics(w);
+  for(const b of w.businesses){b.stock=clamp(b.stock+10,0,200);if(b.balance<0){b.active=false;const building=w.buildings.find(x=>x.id===b.buildingId);if(building)building.open=false;addEvent(w,b.name+" è entrata in crisi economica.")}}
+  addEvent(w,"Si chiude il mese: età, nascite, mortalità, salari, scorte e bilanci vengono aggiornati.");
+ }
+}
+export function stepWorld(w,minutes=10){
+ if(!w.rng||typeof w.rng.next!=="function")w.rng=new RNG(w.seed);
+ if(!w.households)w.households=[];if(!w.businesses)w.businesses=[];if(!w.ledger)w.ledger=[];
+ const oldDay=w.time.day,oldHour=w.time.hour,total=w.time.hour*60+w.time.minute+minutes,days=Math.floor(total/1440);
+ w.time.hour=Math.floor((total%1440)/60);w.time.minute=total%60;
+ for(let d=0;d<days;d++){w.time.day++;addEvent(w,"È iniziato un nuovo giorno a NOVARIA.");}
+ const elapsed=minutes;
+ for(const c of w.citizens){
+  updateNeeds(c,elapsed);
+  const [dest,label]=targetFor(c,w);
+  if(dest&&(c.destination!==dest.name||c.activity!==label||Math.hypot(c.tx-dest.x,c.ty-dest.y)>3))setDestination(c,dest,label,w);
+  moveCitizen(c,w,elapsed);
+  if(c.need.hunger>94&&c.money>0&&c.activity==="A casa"){c.need.hunger=80;c.money-=3}
+  if(c.need.energy<5&&c.activity!=="A casa")c.happiness=clamp(c.happiness-0.1,0,100);
+ }
+ hourlyEconomy(w);socialMeetings(w);calendar(w,oldDay);
+ if(oldHour!==w.time.hour&&w.time.hour===6)addEvent(w,"La città si sveglia: comincia una nuova giornata.");
+}
+export function selectAt(w,x,y){
+ let best=null,near=24;for(const c of w.citizens){const d=Math.hypot(c.x-x,c.y-y);if(d<near){best={kind:"citizen",id:c.id};near=d}}
+ if(best)return best;for(const b of w.buildings){if(Math.hypot(b.x-x,b.y-y)<Math.max(b.w,b.h)*.65)return {kind:"building",id:b.id}}return null;
+}
+export const fmtTime=t=>String(t.hour).padStart(2,"0")+":"+String(t.minute).padStart(2,"0");
