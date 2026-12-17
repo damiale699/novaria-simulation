@@ -1,8 +1,8 @@
 // NOVARIA map and citizen renderer v5 — typed building and park anchors. OSM vector data enriches the map when available;
 // the live basemap and a clearly-labelled fallback keep citizens visible if Overpass is offline.
 const B={s:45.5815015,n:45.6198548,w:9.6192581,e:9.6562637};
-const OVERPASS=["https://overpass.private.coffee/api/interpreter","https://lz4.overpass-api.de/api/interpreter","https://overpass-api.de/api/interpreter"];
-const q='[out:json][timeout:35];(way[building](45.5815015,9.6192581,45.6198548,9.6562637);way[highway](45.5815015,9.6192581,45.6198548,9.6562637);way[landuse~"industrial|commercial|retail|residential"](45.5815015,9.6192581,45.6198548,9.6562637);way[leisure](45.5815015,9.6192581,45.6198548,9.6562637);node[shop](45.5815015,9.6192581,45.6198548,9.6562637);way[shop](45.5815015,9.6192581,45.6198548,9.6562637);node[amenity](45.5815015,9.6192581,45.6198548,9.6562637);way[amenity](45.5815015,9.6192581,45.6198548,9.6562637);node[office](45.5815015,9.6192581,45.6198548,9.6562637);way[office](45.5815015,9.6192581,45.6198548,9.6562637);node[craft](45.5815015,9.6192581,45.6198548,9.6562637);way[craft](45.5815015,9.6192581,45.6198548,9.6562637);node[industrial](45.5815015,9.6192581,45.6198548,9.6562637);way[industrial](45.5815015,9.6192581,45.6198548,9.6562637););out center geom;';
+const OVERPASS=["https://overpass.private.coffee/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://lz4.overpass-api.de/api/interpreter","https://overpass-api.de/api/interpreter"];
+const q='[out:json][timeout:35];(way[building](45.5815015,9.6192581,45.6198548,9.6562637);way[highway](45.5815015,9.6192581,45.6198548,9.6562637);way[landuse~"industrial|commercial|retail|residential"](45.5815015,9.6192581,45.6198548,9.6562637);way[leisure](45.5815015,9.6192581,45.6198548,9.6562637);node[shop](45.5815015,9.6192581,45.6198548,9.6562637);way[shop](45.5815015,9.6192581,45.6198548,9.6562637);node[amenity](45.5815015,9.6192581,45.6198548,9.6562637);way[amenity](45.5815015,9.6192581,45.6198548,9.6562637);node[office](45.5815015,9.6192581,45.6198548,9.6562637);way[office](45.5815015,9.6192581,45.6198548,9.6562637);node[craft](45.5815015,9.6192581,45.6198548,9.6562637);way[craft](45.5815015,9.6192581,45.6198548,9.6562637);node[industrial](45.5815015,9.6192581,45.6198548,9.6562637);way[industrial](45.5815015,9.6192581,45.6198548,9.6562637);node[man_made=works](45.5815015,9.6192581,45.6198548,9.6562637);way[man_made=works](45.5815015,9.6192581,45.6198548,9.6562637););out center geom;';
 const bounds=L.latLngBounds([[B.s,B.w],[B.n,B.e]]);
 const centerOf=g=>{let lat=0,lon=0;for(const p of g){lat+=p.lat;lon+=p.lon}return [lat/g.length,lon/g.length]};
 const inPoly=(p,poly)=>{let inside=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if(((a[1]>p[1])!==(b[1]>p[1]))&&(p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0]))inside=!inside}return inside};
@@ -21,20 +21,32 @@ export class CityRenderer{
  geo(x,y){return [B.s+y/111000,B.w+x/70000]}
  fallbackGeo(x,y){return [B.s+(y/900)*(B.n-B.s),B.w+(x/1200)*(B.e-B.w)]}
  async loadOSM(){
+  const cacheKey="./verdello-osm-v1.json";let cached=false;
+  try{
+   if("caches" in globalThis){
+    const cache=await caches.open("novaria-verdello-osm-v1"),response=await cache.match(cacheKey);
+    if(response){const data=await response.json();this.renderOSM(data.elements||[]);this.osmReady=true;this.loading=false;cached=true;this.draw();this.showMapStatus("Cartografia locale di Verdello · aggiornamento in corso",5000)}
+   }
+  }catch(e){this.cacheError=String(e)}
   for(const endpoint of OVERPASS){
    let timer;
    try{
-    const controller=new AbortController();timer=setTimeout(()=>controller.abort(),25000);
+    const controller=new AbortController();timer=setTimeout(()=>controller.abort(),45000);
     const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"data="+encodeURIComponent(q),signal:controller.signal});
     if(!response.ok)throw Error("Overpass "+response.status);
-    const data=await response.json();this.renderOSM(data.elements||[]);
-    this.osmReady=true;this.loading=false;this.agentLayer.clearLayers();this.people.clear();this.draw();return;
+    const data=await response.json();if(!data.elements?.length)throw Error("Risposta OSM vuota");
+    this.renderOSM(data.elements);this.osmReady=true;this.loading=false;this.draw();
+    try{if("caches" in globalThis){const cache=await caches.open("novaria-verdello-osm-v1");await cache.put(cacheKey,new Response(JSON.stringify(data),{headers:{"Content-Type":"application/json"}}))}}catch(e){this.cacheError=String(e)}
+    this.showMapStatus("VERDELLO · cartografia aggiornata e salvata sul dispositivo");
+    return;
    }catch(e){this.lastError=String(e)}finally{clearTimeout(timer)}
   }
-  this.loading=false;this.draw();this.showMapStatus("Cartografia dettagliata non disponibile: cittadini nascosti per evitare posizioni inventate",0);
+  this.loading=false;this.draw();
+  if(cached)this.showMapStatus("Cartografia locale di Verdello disponibile · aggiornamento online non riuscito",0);
+  else this.showMapStatus("Dati geografici non disponibili: cittadini nascosti per evitare posizioni inventate",0);
  }
  renderOSM(elements){
-  const roads=[],footprints=[],greens=[],industrial=[];
+  const roads=[],footprints=[],greens=[],industrial=[];this.realPlaces=[];this.industrialZones=[];
   const placeEls=[];
   for(const el of elements){
    const t=el.tags||{},line=el.geometry?.map(p=>[p.lat,p.lon])||[];
@@ -98,7 +110,6 @@ export class CityRenderer{
   const homeRemaining=new Map(homes.map(b=>[b.id,b.capacity]));
   this.w.buildings=buildings;this.w.businesses=businesses;
   for(const company of businesses){const b=buildings.find(x=>x.id===company.buildingId);if(b&&!b.businessId)b.businessId=company.id}
-  const rng=this.w.rng||(this.w.rng={s:((this.w.seed||1)>>>0),next(){this.s=(1664525*this.s+1013904223)>>>0;return this.s/4294967296}});
   for(const hh of this.w.households||[]){
    const members=(hh.members||[]).map(id=>this.w.citizens.find(c=>c.id===id)).filter(Boolean);
    const home=homes.find(b=>(homeRemaining.get(b.id)||0)>=members.length)||null;if(home)homeRemaining.set(home.id,homeRemaining.get(home.id)-members.length);hh.homeId=home?.id||null;
@@ -109,7 +120,7 @@ export class CityRenderer{
   for(const c of this.w.citizens){
    if(c.osmUnplaced){c.workId=null;continue}
    const eligible=c.age>=18&&c.age<67&&!["Pensionato","Disoccupato","Studente"].includes(c.job);
-   if(eligible&&workSlots.length){const index=Math.floor(rng.next()*workSlots.length),company=workSlots.splice(index,1)[0],b=buildings.find(x=>x.id===company.buildingId);c.workId=b?.id||null;if(c.workId){b.workers.push(c.id);company.employees.push(c.id)}else c.job="Disoccupato"}
+   if(eligible&&workSlots.length){const idNum=Number(c.id.replace(/\\D/g,""))||0,index=(Math.imul(idNum,2654435761)>>>0)%workSlots.length,company=workSlots.splice(index,1)[0],b=buildings.find(x=>x.id===company.buildingId);c.workId=b?.id||null;if(c.workId){b.workers.push(c.id);company.employees.push(c.id)}else c.job="Disoccupato"}
    else{c.workId=null;if(eligible)c.job="Disoccupato"}
   }
   this.realBuildings=buildings.filter(b=>b.footprint);
