@@ -1,4 +1,4 @@
-import {createWorld,stepWorld,fmtTime,RNG,initializeBusinessModels} from "./engine-v19.js";
+import {createWorld,stepWorld,fmtTime,RNG,initializeBusinessModels} from "./engine-v18.js";
 import {CityRenderer} from "./renderer-v15.js";
 const $=s=>document.querySelector(s);
 let world=load(),renderer;
