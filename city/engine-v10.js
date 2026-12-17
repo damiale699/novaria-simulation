@@ -171,6 +171,7 @@ function ensureBusinessModel(b,w){
  b.dailyRevenue=b.dailyRevenue||0;b.dailyCosts=b.dailyCosts||0;b.dailyCustomers=b.dailyCustomers||0;b.dailyUnits=b.dailyUnits||0;b.dailyWages=b.dailyWages||0;
  b.openNow=b.active!==false&&businessIsOpen(b,w,p);
 }
+export function initializeBusinessModels(w){for(const b of w.businesses||[])ensureBusinessModel(b,w)}
 function closeBusinessDay(b,w){
  if(b.lastSimDay===w.time.day)return;
  b.history.unshift({day:b.lastSimDay,revenue:b.dailyRevenue,costs:b.dailyCosts,customers:b.dailyCustomers,units:b.dailyUnits,profit:b.dailyRevenue-b.dailyCosts});
