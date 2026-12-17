@@ -1,6 +1,6 @@
-// NOVARIA PWA service worker — mobile city simulation v17.
-const CACHE="novaria-pwa-v17";
-const CORE=["./","./manifest.webmanifest","./icon.svg","./city/index.html","./city/renderer-v5.js","./city/engine-v5.js","./city/app-v6.js","./city/style-v2.css"];
+// NOVARIA PWA service worker — mobile city simulation v18.
+const CACHE="novaria-pwa-v18";
+const CORE=["./","./manifest.webmanifest","./icon.svg","./city/index.html","./city/renderer-v6.js","./city/engine-v6.js","./city/app-v7.js","./city/style-v2.css"];
 self.addEventListener("install",event=>{
  event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
