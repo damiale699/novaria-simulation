@@ -121,7 +121,8 @@ function initializeHouseholdModels(w){
   let hash=2166136261;for(const ch of String(hh.id))hash=Math.imul(hash^ch.charCodeAt(0),16777619);
   const seed=hash>>>0,ownerOccupied=seed%100<64;
   hh.tenure=ownerOccupied?"proprietà":"affitto";
-  hh.monthlyRent=ownerOccupied?Math.round(230+(seed%240)) : Math.round(440+(seed%360));
+  hh.monthlyRent=ownerOccupied?0:Math.round(440+(seed%360));
+  hh.monthlyPropertyCosts=ownerOccupied?Math.round(230+(seed%240)):0;
   hh.mortgage=ownerOccupied&&seed%3===0?Math.round(260+(seed%390)):0;
   hh.landlordHouseholdId=null;
   if(!ownerOccupied&&w.households.length>1){
@@ -146,7 +147,7 @@ function householdDailyClose(w){
   if(!hh.financeInitialized)continue;
   const workers=members.filter(c=>c.workplaceBusinessId&&c.job!=="Disoccupato").length;
   const dailyRent=(hh.monthlyRent||0)/30,dailyMortgage=(hh.mortgage||0)/30;
-  const dailyBills=((hh.monthlyUtilities||0)+(hh.monthlyFood||0)+(hh.monthlyTransport||0)+(hh.monthlyHealth||0)+(hh.monthlySchool||0))/30;
+  const dailyBills=((hh.monthlyUtilities||0)+(hh.monthlyFood||0)+(hh.monthlyTransport||0)+(hh.monthlyHealth||0)+(hh.monthlySchool||0)+(hh.monthlyPropertyCosts||0))/30;
   const essential=dailyRent+dailyMortgage+dailyBills;
   const due=essential+(hh.arrears||0)*.02/30;
   const paidAmount=Math.min(Math.max(0,hh.balance),due);hh.balance=Math.max(0,hh.balance-paidAmount);
