@@ -83,7 +83,7 @@ function targetFor(c,w){
  if(c.age<18){const school=w.buildings.find(b=>b.type==="scuola"&&!b.osmUnmatched);if(h>=8&&h<13&&school)return [school,"A scuola"];return [home,"A casa"]}
  if(h>=8&&h<17&&work&&c.job!=="Pensionato"&&c.job!=="Disoccupato")return [work,"Al lavoro"];
  if(h>=7&&h<21&&c.need.hunger>48){const shop=chooseShop(c,w);if(shop&&shop.openNow!==false)return [shop,"A fare acquisti"]}
- if(h>=9&&h<16&&c.age>=18&&c.nextServiceDay!==undefined&&w.time.day>=c.nextServiceDay){
+ if(h>=17&&h<19&&c.age>=18&&c.nextServiceDay!==undefined&&w.time.day>=c.nextServiceDay){
   const services=(w.businesses||[]).filter(b=>["servizio","ufficio"].includes(b.sector)&&b.active!==false&&b.openNow&&Number.isFinite(b.x)&&Number.isFinite(b.y));
   const service=services.reduce((best,b)=>!best||dist(c,b)<dist(c,best)?b:best,null);if(service)return [service,"A un servizio"];
  }
@@ -201,7 +201,7 @@ function businessOperations(w,minutes){
    }
    if(b.sector==="fabbrica"&&w.time.hour===17&&w.time.minute===0&&(b.finishedGoods||0)>0){
     const units=Math.min(b.finishedGoods,Math.max(1,Math.floor(1+w.rng.next()*4))),revenue=units*(b.unitPrice||145),cost=revenue*(1-(b.grossMargin||.38));
-    b.finishedGoods-=units;b.balance+=revenue-cost;b.revenue+=revenue;b.costs+=cost;b.dailyRevenue+=revenue;b.dailyCosts+=cost;b.monthlyRevenue=(b.monthlyRevenue||0);b.monthlyCosts=(b.monthlyCosts||0);b.externalOrders=(b.externalOrders||0)+1;
+    b.finishedGoods-=units;b.balance+=revenue-cost;b.revenue+=revenue;b.costs+=cost;b.dailyRevenue+=revenue;b.dailyCosts+=cost;b.dailyUnits+=units;b.monthlyRevenue=(b.monthlyRevenue||0);b.monthlyCosts=(b.monthlyCosts||0);b.externalOrders=(b.externalOrders||0)+1;
     b.transactions.unshift({day:w.time.day,hour:w.time.hour,customer:"Mercato esterno simulato",amount:revenue,units});if(b.transactions.length>100)b.transactions.length=100;
     w.ledger.unshift({day:w.time.day,hour:w.time.hour,text:b.name+" ha evaso un ordine B2B esterno simulato (€"+Math.round(revenue)+").",people:[]});if(w.ledger.length>500)w.ledger.pop();
    }
