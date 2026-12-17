@@ -1,0 +1,148 @@
+// NOVARIA map and citizen renderer v8 — typed building and park anchors. OSM vector data enriches the map when available;
+// the live basemap and a clearly-labelled fallback keep citizens visible if Overpass is offline.
+const B={s:45.5815015,n:45.6198548,w:9.6192581,e:9.6562637};
+const OVERPASS=["https://overpass.private.coffee/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://lz4.overpass-api.de/api/interpreter","https://overpass-api.de/api/interpreter"];
+const q='[out:json][timeout:35];(way[building](45.5815015,9.6192581,45.6198548,9.6562637);way[highway](45.5815015,9.6192581,45.6198548,9.6562637);way[landuse~"industrial|commercial|retail|residential"](45.5815015,9.6192581,45.6198548,9.6562637);way[leisure](45.5815015,9.6192581,45.6198548,9.6562637);node[shop](45.5815015,9.6192581,45.6198548,9.6562637);way[shop](45.5815015,9.6192581,45.6198548,9.6562637);node[amenity](45.5815015,9.6192581,45.6198548,9.6562637);way[amenity](45.5815015,9.6192581,45.6198548,9.6562637);node[office](45.5815015,9.6192581,45.6198548,9.6562637);way[office](45.5815015,9.6192581,45.6198548,9.6562637);node[craft](45.5815015,9.6192581,45.6198548,9.6562637);way[craft](45.5815015,9.6192581,45.6198548,9.6562637);node[industrial](45.5815015,9.6192581,45.6198548,9.6562637);way[industrial](45.5815015,9.6192581,45.6198548,9.6562637);node[man_made=works](45.5815015,9.6192581,45.6198548,9.6562637);way[man_made=works](45.5815015,9.6192581,45.6198548,9.6562637););out center geom;';
+const bounds=L.latLngBounds([[B.s,B.w],[B.n,B.e]]);
+const centerOf=g=>{let lat=0,lon=0;for(const p of g){lat+=p.lat;lon+=p.lon}return [lat/g.length,lon/g.length]};
+const inPoly=(p,poly)=>{let inside=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if(((a[1]>p[1])!==(b[1]>p[1]))&&(p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0]))inside=!inside}return inside};
+const featureCenter=e=>e.type==="node"?[e.lat,e.lon]:e.center?[e.center.lat,e.center.lon]:e.geometry?.length?centerOf(e.geometry):null;
+const poiKind=t=>{if(t.shop)return "negozio";if(["cafe","bar","pub","restaurant","fast_food","ice_cream"].includes(t.amenity))return "bar";if(["school","kindergarten","college","university"].includes(t.amenity))return "scuola";if(["townhall","police","fire_station","clinic","doctors","pharmacy","bank","post_office","library"].includes(t.amenity))return "servizio";if(t.office)return "ufficio";if(t.craft||t.industrial||t.man_made==="works")return "fabbrica";if(t.amenity)return "servizio";return null};
+export class CityRenderer{
+ constructor(el,world,onSelect,onWorldUpdated=()=>{}){
+  this.w=world;this.onSelect=onSelect;this.onWorldUpdated=onWorldUpdated;this.people=new Map();this.realBuildings=[];this.realGreens=[];this.realPlaces=[];this.industrialZones=[];this.roadSegments=[];this.osmReady=false;this.loading=true;
+  this.map=L.map(el,{zoomControl:false,preferCanvas:true,minZoom:13,maxZoom:20,zoomSnap:.5}).setView([45.605345,9.628872],16);
+  const baseLayer=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',crossOrigin:true});baseLayer.on("tileerror",()=>this.showMapStatus("Cartografia temporaneamente non disponibile · riprovo automaticamente"));baseLayer.addTo(this.map);
+  L.control.zoom({position:"topright"}).addTo(this.map);L.control.scale({position:"bottomleft",metric:true,imperial:false}).addTo(this.map);
+  this.geoLayer=L.featureGroup().addTo(this.map);this.placeLayer=L.featureGroup().addTo(this.map);this.agentLayer=L.featureGroup().addTo(this.map);
+  this.map.setMaxBounds(bounds.pad(.08));this.map.on("click",()=>this.onSelect(null));this.map.on("zoomend",()=>this.draw());
+  setTimeout(()=>{this.map.invalidateSize();this.map.fitBounds(bounds,{paddingTopLeft:[10,95],paddingBottomRight:[10,105]})},300);this.draw();this.loadOSM();
+ }
+ geo(x,y){return [B.s+y/111000,B.w+x/70000]}
+ fallbackGeo(x,y){return [B.s+(y/900)*(B.n-B.s),B.w+(x/1200)*(B.e-B.w)]}
+ async loadOSM(){
+  const cacheKey="./verdello-osm-v1.json";let cached=false;
+  try{
+   if("caches" in globalThis){
+    const cache=await caches.open("novaria-verdello-osm-v1"),response=await cache.match(cacheKey);
+    if(response){const data=await response.json();this.renderOSM(data.elements||[]);this.osmReady=true;this.loading=false;cached=true;this.draw();this.showMapStatus("Cartografia locale di Verdello · aggiornamento in corso",5000)}
+   }
+  }catch(e){this.cacheError=String(e)}
+  for(const endpoint of OVERPASS){
+   let timer;
+   try{
+    const controller=new AbortController();timer=setTimeout(()=>controller.abort(),45000);
+    const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"data="+encodeURIComponent(q),signal:controller.signal});
+    if(!response.ok)throw Error("Overpass "+response.status);
+    const data=await response.json();if(!data.elements?.length)throw Error("Risposta OSM vuota");
+    this.renderOSM(data.elements);this.osmReady=true;this.loading=false;this.draw();
+    try{if("caches" in globalThis){const cache=await caches.open("novaria-verdello-osm-v1");await cache.put(cacheKey,new Response(JSON.stringify(data),{headers:{"Content-Type":"application/json"}}))}}catch(e){this.cacheError=String(e)}
+    this.showMapStatus("VERDELLO · cartografia aggiornata e salvata sul dispositivo");
+    return;
+   }catch(e){this.lastError=String(e)}finally{clearTimeout(timer)}
+  }
+  this.loading=false;this.draw();
+  if(cached)this.showMapStatus("Cartografia locale di Verdello disponibile · aggiornamento online non riuscito",0);
+  else this.showMapStatus("Dati geografici non disponibili: cittadini nascosti per evitare posizioni inventate",0);
+ }
+ renderOSM(elements){
+  const previousBusinesses=new Map((this.w.businesses||[]).map(b=>[b.id,b]));
+  const roads=[],footprints=[],greens=[],industrial=[];this.realPlaces=[];this.industrialZones=[];
+  const placeEls=[];
+  for(const el of elements){
+   const t=el.tags||{},line=el.geometry?.map(p=>[p.lat,p.lon])||[];
+   if(t.highway&&line.length>1)roads.push({line,kind:t.highway,tags:t});
+   if(t.building&&line.length>2)footprints.push({line,tags:t,osmId:el.id});
+   if((t.leisure||t.landuse)&&line.length>2){const item={line,tags:t,osmId:el.id};greens.push(item);if(t.landuse==="industrial"||t.landuse==="commercial")industrial.push(item)}
+   if(poiKind(t)){const center=featureCenter(el);if(center)placeEls.push({id:el.id,osmType:el.type,center,tags:t,geometry:line})}
+  }
+  if(!roads.length||!footprints.length)throw Error("OSM: rete stradale o impronte edilizie mancanti");
+  this.geoLayer.clearLayers();this.placeLayer.clearLayers();this.roadSegments=[];
+  const roadStyle=kind=>({color:["motorway","trunk","primary","secondary"].includes(kind)?"#e8c994":"#fff",weight:["motorway","trunk","primary","secondary"].includes(kind)?5:3.1,opacity:.98,lineCap:"round",lineJoin:"round"});
+  for(const r of roads){L.polyline(r.line,{...roadStyle(r.kind),interactive:false}).addTo(this.geoLayer);for(let i=1;i<r.line.length;i++)this.roadSegments.push([r.line[i-1],r.line[i]])}
+  this.realGreens=greens.map((g,i)=>({id:"osm-green-"+g.osmId,center:centerOf(g.line),line:g.line,tags:g.tags,layer:L.polygon(g.line,{color:"#87a77e",weight:1,fillColor:"#b6d0a6",fillOpacity:.42,interactive:false}).addTo(this.geoLayer)}));
+  this.industrialZones=industrial.map((g,i)=>({id:"osm-zone-"+g.osmId,center:centerOf(g.line),line:g.line,tags:g.tags,layer:L.polygon(g.line,{color:"#b77a48",weight:1.2,fillColor:"#d49a62",fillOpacity:.22,interactive:false}).addTo(this.geoLayer)}));
+  const nodeMap=new Map(),nodes=[],edges=[];
+  const nodeFor=ll=>{const key=ll[0].toFixed(7)+","+ll[1].toFixed(7);if(nodeMap.has(key))return nodeMap.get(key);const id=nodes.length;nodes.push({x:(ll[1]-B.w)*70000,y:(ll[0]-B.s)*111000});edges.push([]);nodeMap.set(key,id);return id};
+  for(const r of roads){const ids=r.line.map(nodeFor);for(let i=1;i<ids.length;i++){const a=ids[i-1],b=ids[i];if(a===b)continue;const A=nodes[a],C=nodes[b],cost=Math.hypot(A.x-C.x,A.y-C.y);if(cost>0){edges[a].push({to:b,cost});edges[b].push({to:a,cost})}}}
+  if(nodes.length)this.w.roadGraph={nodes,edges};
+  const classify=t=>{
+   const b=String(t.building||"").toLowerCase();
+   if(["house","residential","detached","semidetached_house","terrace","apartments","dormitory"].includes(b))return "casa";
+   if(["industrial","warehouse","manufacture","hangar"].includes(b)||t.landuse==="industrial")return "fabbrica";
+   if(["retail","commercial"].includes(b))return "negozio";
+   if(b==="office")return "ufficio";
+   if(b==="school"||t.amenity==="school")return "scuola";
+   if(t.amenity==="townhall")return "municipio";
+   return "edificio";
+  };
+  const buildings=footprints.map((f,i)=>{
+   const center=centerOf(f.line),x=(center[1]-B.w)*70000,y=(center[0]-B.s)*111000,type=classify(f.tags);
+   return {id:"osm-way-"+f.osmId,osmId:f.osmId,type,name:f.tags.name||({casa:"Edificio residenziale",fabbrica:"Edificio industriale",negozio:"Edificio commerciale",ufficio:"Edificio per uffici",scuola:"Edificio scolastico",municipio:"Edificio pubblico"}[type]||"Edificio senza nome"),x,y,lat:center[0],lon:center[1],w:30,h:30,capacity:type==="casa"?(f.tags.building==="apartments"?12:5):20,workers:[],owner:null,stock:100,open:true,visitors:0,osmTags:f.tags,osmWayId:f.osmId,footprint:true,osmUnmatched:false,line:f.line};
+  });
+  for(const b of buildings){if(b.type==="edificio"&&industrial.some(z=>inPoly([b.lat,b.lon],z.line))){b.type="fabbrica";b.zone="industriale";b.name=b.osmTags.name||"Edificio industriale";}}
+  const pointFor=(p)=>[ (p.center[1]-B.w)*70000,(p.center[0]-B.s)*111000 ];
+  const businesses=[];
+  for(const p of placeEls){
+   const kind=poiKind(p.tags),name=String(p.tags.name||"").trim(),[x,y]=pointFor(p);
+   let parent=null,best=Infinity;
+   for(const b of buildings){if(b.line&&inPoly([p.center[0],p.center[1]],b.line)){parent=b;break}const d=Math.hypot(b.x-x,b.y-y);if(d<best){best=d;if(d<24)parent=b}}
+   if(!parent){parent={id:"osm-poi-"+p.osmType+"-"+p.id,type:kind,name:name||"Attività "+kind+" non denominata",x,y,lat:p.center[0],lon:p.center[1],w:12,h:12,capacity:12,workers:[],owner:null,stock:100,open:true,visitors:0,osmTags:p.tags,osmId:p.id,footprint:false,osmUnmatched:false};buildings.push(parent)}
+   if(!parent.businessNames)parent.businessNames=[];if(!parent.businessKinds)parent.businessKinds=[];if(name&&!parent.businessNames.includes(name))parent.businessNames.push(name);if(!parent.businessKinds.includes(kind))parent.businessKinds.push(kind);if(name&&!parent.osmTags?.name&&parent.type==="edificio"&&!parent._namedFromPoi){parent.name=name;parent._namedFromPoi=true}if((kind==="negozio"||kind==="bar"||kind==="fabbrica"||kind==="ufficio"||kind==="scuola"||kind==="servizio")&&parent.type==="edificio")parent.type=kind;
+   const companyId="osm-business-"+p.osmType+"-"+p.id,old=previousBusinesses.get(companyId);const company={id:companyId,name:name||("Attività "+kind+" non denominata"),buildingId:parent.id,sector:kind,osmId:p.id,osmType:p.osmType,osmTags:p.tags,address:[p.tags["addr:street"],p.tags["addr:housenumber"]].filter(Boolean).join(" "),x,y,lat:p.center[0],lon:p.center[1],employees:[],balance:old?.balance??15000,revenue:old?.revenue??0,costs:old?.costs??0,stock:old?.stock??100,active:old?.active??true,realWorld:true};
+   parent.open=company.active;businesses.push(company);
+   this.realPlaces.push({id:company.id,name:company.name,kind,center:p.center,tags:p.tags,buildingId:parent.id});
+   if(!parent.businessId)parent.businessId=company.id;
+   const marker=L.circleMarker(p.center,{radius:4,color:"#fff",weight:1,fillColor:kind==="fabbrica"?"#a65f37":kind==="negozio"?"#a4773e":kind==="bar"?"#b36e4d":"#557c8b",fillOpacity:.95}).bindTooltip(name||("Attività "+kind+" non denominata"),{direction:"top",offset:[0,-4]});
+   marker.on("click",e=>{e.originalEvent?.stopPropagation?.();this.onSelect({kind:"building",id:parent.id})});marker.addTo(this.placeLayer);
+  }
+  // Named industrial buildings without a separate POI are still real sites, but not fabricated firms.
+  for(const b of buildings){if(b.type==="fabbrica"&&b.osmTags?.name&&!businesses.some(x=>x.buildingId===b.id)){const companyId="osm-site-"+b.osmId,old=previousBusinesses.get(companyId),company={id:companyId,name:b.osmTags.name,buildingId:b.id,sector:"fabbrica",osmId:b.osmId,osmTags:b.osmTags,x:b.x,y:b.y,lat:b.lat,lon:b.lon,employees:[],balance:old?.balance??15000,revenue:old?.revenue??0,costs:old?.costs??0,stock:old?.stock??100,active:old?.active??true,realWorld:true};b.open=company.active;businesses.push(company);b.businessId=company.id}}
+  for(const b of buildings){
+   const color=b.type==="casa"?"#e9e4d7":b.type==="fabbrica"?"#d8b18d":b.type==="negozio"||b.type==="bar"?"#e6c88e":b.type==="ufficio"?"#c9d6d8":"#eeeae1";
+   const layer=b.footprint?L.polygon(b.line,{color:b.type==="fabbrica"?"#9b6948":"#99958a",weight:.75,fillColor:color,fillOpacity:.7}).addTo(this.geoLayer):L.circleMarker([b.lat,b.lon],{radius:5,color:"#fff",weight:1,fillColor:"#b27b4c",fillOpacity:.95}).addTo(this.geoLayer);
+   layer.on("click",e=>{e.originalEvent?.stopPropagation?.();this.onSelect({kind:"building",id:b.id})})
+  }
+  // Rebuild the simulated settlement on actual residential footprints only.
+  const homes=buildings.filter(b=>b.type==="casa");
+  for(const b of buildings)b.workers=[];
+  const homeRemaining=new Map(homes.map(b=>[b.id,b.capacity]));
+  this.w.buildings=buildings;this.w.businesses=businesses;
+  for(const company of businesses){const b=buildings.find(x=>x.id===company.buildingId);if(b&&!b.businessId)b.businessId=company.id}
+  for(const hh of this.w.households||[]){
+   const members=(hh.members||[]).map(id=>this.w.citizens.find(c=>c.id===id)).filter(Boolean);
+   const home=homes.find(b=>(homeRemaining.get(b.id)||0)>=members.length)||null;if(home)homeRemaining.set(home.id,homeRemaining.get(home.id)-members.length);hh.homeId=home?.id||null;
+   for(const c of members){c.homeId=home?.id||null;c.osmUnplaced=!home;if(home){c.x=home.x;c.y=home.y;c.tx=home.x;c.ty=home.y;c.activity="A casa";c.destination=home.name;c.route=[];c.routeIndex=0}}
+  }
+  const workPool=businesses.filter(x=>x.active&&x.sector!=="servizio"&&x.sector!=="scuola");
+  const workSlots=workPool.flatMap(company=>Array(company.sector==="fabbrica"?24:company.sector==="ufficio"?12:6).fill(company));
+  for(const c of this.w.citizens){
+   if(c.osmUnplaced){c.workId=null;c.workplaceBusinessId=null;continue}
+   const eligible=c.age>=18&&c.age<67&&!["Pensionato","Disoccupato","Studente"].includes(c.job);
+   if(eligible&&workSlots.length){const idNum=Number(c.id.replace(/\\D/g,""))||0,index=(Math.imul(idNum,2654435761)>>>0)%workSlots.length,company=workSlots.splice(index,1)[0],b=buildings.find(x=>x.id===company.buildingId);c.workId=b?.id||null;c.workplaceBusinessId=c.workId?company.id:null;if(c.workId){b.workers.push(c.id);company.employees.push(c.id)}else c.job="Disoccupato"}
+   else{c.workId=null;c.workplaceBusinessId=null;if(eligible)c.job="Disoccupato"}
+  }
+  this.realBuildings=buildings.filter(b=>b.footprint);
+  this.osmReady=true;
+  this.map.fitBounds(bounds,{paddingTopLeft:[10,95],paddingBottomRight:[10,105]});
+  this.showMapStatus("VERDELLO · "+this.realBuildings.length+" edifici reali · "+businesses.length+" attività mappate · "+this.industrialZones.length+" aree produttive");
+  this.onWorldUpdated();
+ }
+ showMapStatus(message,duration=7000){let el=document.getElementById("map-status");if(!el){el=document.createElement("div");el.id="map-status";el.className="map-status";this.map.getContainer().appendChild(el)}el.textContent=message;clearTimeout(this.statusTimer);if(duration>0)this.statusTimer=setTimeout(()=>{if(el.parentNode)el.remove()},duration)}
+ draw(){
+  if(!this.osmReady){this.agentLayer.clearLayers();this.people.clear();return}
+  const zoom=this.map.getZoom(),baseSize=zoom<15.5?7:zoom<16.5?11:zoom<17.5?15:19;
+  for(const c of this.w.citizens){
+   const home=this.w.buildings.find(b=>b.id===c.homeId);if(!home||c.osmUnplaced){const old=this.people.get(c.id);if(old)this.agentLayer.removeLayer(old);this.people.delete(c.id);continue}
+   const ll=this.geo(c.x,c.y);
+   const kind=c.activity==="Al lavoro"||c.activity==="A scuola"?"work":c.activity==="A fare acquisti"||c.activity==="In giro"?"out":"home";
+   const initial=(c.name||"?").split(" ").map(p=>p[0]).slice(0,2).join("").toUpperCase(),selected=this.w.selectedId===c.id,size=selected?baseSize+8:baseSize,label=baseSize>=15?initial:"";
+   const html='<span class="person-dot '+kind+(selected?" selected":"")+'">'+label+'</span>';
+   const icon=L.divIcon({className:"novaria-person-icon",html,iconSize:[size,size],iconAnchor:[size/2,size/2]});
+   let marker=this.people.get(c.id);
+   if(!marker){marker=L.marker(ll,{icon,keyboard:true,title:c.name,alt:"Abitante simulato: "+c.name});marker._novariaIconKey=kind+"-"+selected+"-"+size;marker.on("click",e=>{e.originalEvent?.stopPropagation?.();this.onSelect({kind:"citizen",id:c.id})});marker.addTo(this.agentLayer);this.people.set(c.id,marker)}
+   else{marker.setLatLng(ll);const key=kind+"-"+selected+"-"+size;if(marker._novariaIconKey!==key){marker.setIcon(icon);marker._novariaIconKey=key}}
+  }
+ }
+ follow(c){if(c.osmUnplaced)return;const ll=this.geo(c.x,c.y);this.map.setView(ll,Math.max(this.map.getZoom(),18),{animate:true})}
+}
