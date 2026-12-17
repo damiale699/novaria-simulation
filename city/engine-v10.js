@@ -63,7 +63,7 @@ function findRoadRoute(graph,start,end){
 }
 function setDestination(c,b,label,w){
  if(!b)return;
- c.tx=b.x;c.ty=b.y;const workplace=w.businesses?.find(x=>x.id===c.workplaceBusinessId);c.destination=label==="Al lavoro"&&workplace?workplace.name:b.name;c.targetBusinessId=label==="A fare acquisti"&&w.businesses?.some(x=>x.id===b.id)?b.id:null;c.activity=label;c.route=[];
+ c.tx=b.x;c.ty=b.y;const workplace=w.businesses?.find(x=>x.id===c.workplaceBusinessId);c.destination=label==="Al lavoro"&&workplace?workplace.name:b.name;c.targetBusinessId=(label==="A fare acquisti"||label==="A un servizio")&&w.businesses?.some(x=>x.id===b.id)?b.id:null;c.activity=label;c.route=[];
  if(w.roadGraph?.nodes?.length){
   const path=findRoadRoute(w.roadGraph,{x:c.x,y:c.y},{x:b.x,y:b.y});
   if(path.length)c.route=[...path,{x:b.x,y:b.y}];
@@ -83,6 +83,10 @@ function targetFor(c,w){
  if(c.age<18){const school=w.buildings.find(b=>b.type==="scuola"&&!b.osmUnmatched);if(h>=8&&h<13&&school)return [school,"A scuola"];return [home,"A casa"]}
  if(h>=8&&h<17&&work&&c.job!=="Pensionato"&&c.job!=="Disoccupato")return [work,"Al lavoro"];
  if(h>=7&&h<21&&c.need.hunger>48){const shop=chooseShop(c,w);if(shop&&shop.openNow!==false)return [shop,"A fare acquisti"]}
+ if(h>=9&&h<16&&c.age>=18&&c.nextServiceDay!==undefined&&w.time.day>=c.nextServiceDay){
+  const services=(w.businesses||[]).filter(b=>["servizio","ufficio"].includes(b.sector)&&b.active!==false&&b.openNow&&Number.isFinite(b.x)&&Number.isFinite(b.y));
+  const service=services.reduce((best,b)=>!best||dist(c,b)<dist(c,best)?b:best,null);if(service)return [service,"A un servizio"];
+ }
  if(h>=18&&h<22&&c.need.social>62){const place=w.buildings.find(b=>b.type==="parco"&&!b.osmUnmatched)||chooseShop(c,w);if(place)return [place,"In giro"]}
  return [home,"A casa"];
 }
@@ -110,9 +114,9 @@ function hourlyEconomy(w){
   for(const c of w.citizens){if(c.activity==="Al lavoro"&&c.income>0){const wage=c.income/22;c.money+=wage;const company=w.businesses.find(b=>b.id===c.workplaceBusinessId)||w.businesses.find(b=>b.buildingId===c.workId);if(company){company.balance-=wage;company.costs+=wage;company.dailyCosts=(company.dailyCosts||0)+wage;company.dailyWages=(company.dailyWages||0)+wage;company.costBreakdown=company.costBreakdown||{};company.costBreakdown.payroll=(company.costBreakdown.payroll||0)+wage}w.stats.wagesPaid+=wage}}
  }
  for(const c of w.citizens){
-  if(c.activity!=="A fare acquisti"||!c.targetBusinessId||c.lastPurchaseDay===w.time.day||c.money<=0)continue;
+  if(!["A fare acquisti","A un servizio"].includes(c.activity)||!c.targetBusinessId||c.lastPurchaseDay===w.time.day||c.money<=0)continue;
   const shop=w.businesses.find(b=>b.id===c.targetBusinessId&&b.active);if(!shop||Math.hypot(c.x-shop.x,c.y-shop.y)>14)continue;
-  const amount=Math.min(c.money,Math.round(5+c.need.hunger*.12));c.money-=amount;recordBusinessSale(shop,c,amount,1,w);c.need.hunger=Math.max(0,c.need.hunger-amount*.55);c.lastPurchaseDay=w.time.day;w.stats.transactions++;w.ledger.unshift({day:w.time.day,hour:h,text:c.name+" ha acquistato da "+shop.name+" (€"+amount+")",people:[c.id]});if(w.ledger.length>500)w.ledger.pop();
+  const service=c.activity==="A un servizio",amount=Math.min(c.money,Math.round(service?(shop.unitPrice||38):(5+c.need.hunger*.12)));c.money-=amount;recordBusinessSale(shop,c,amount,service?0:1,w);if(!service)c.need.hunger=Math.max(0,c.need.hunger-amount*.55);else c.nextServiceDay=w.time.day+w.rng.int(14,35);c.lastPurchaseDay=w.time.day;w.stats.transactions++;w.ledger.unshift({day:w.time.day,hour:h,text:c.name+" ha acquistato da "+shop.name+" (€"+amount+")",people:[c.id]});if(w.ledger.length>500)w.ledger.pop();
  }
  if(h===23&&w.time.minute===0){for(const hh of w.households){const spend=hh.members.length*2;hh.balance=Math.max(0,hh.balance-spend);hh.monthlyExpenses+=spend}}
 }
@@ -125,6 +129,25 @@ const businessProfiles={
  servizio:{label:"Servizi alla persona e alla comunità",monthlyFixed:1700,capacity:30,price:38,margin:.62,stockTarget:0,opening:[8,19]},
  scuola:{label:"Istruzione",monthlyFixed:2800,capacity:100,price:0,margin:0,stockTarget:0,opening:[7,17]}
 };
+
+function businessIsOpen(b,w,p){
+ const raw=String(b.openingHours||"").trim();
+ if(!raw)return w.time.hour>=p.opening[0]&&w.time.hour<p.opening[1];
+ if(raw==="24/7")return true;
+ const dayNames={Mo:1,Tu:2,We:3,Th:4,Fr:5,Sa:6,Su:0};
+ const dow=new Date(Date.UTC(w.time.year||2026,(w.time.month||1)-1,w.time.day||1)).getUTCDay();
+ let matched=false,open=false;
+ for(const part of raw.split(";")){
+  const m=part.trim().match(/^([A-Za-z,-]+)\s+(.+)$/);if(!m)continue;
+  const dayExpr=m[1],times=m[2];
+  const dayMatch=dayExpr.split(",").some(token=>{const pair=token.split("-");if(pair.length===2&&dayNames[pair[0]]!==undefined&&dayNames[pair[1]]!==undefined){const a=dayNames[pair[0]],z=dayNames[pair[1]];return a<=z?dow>=a&&dow<=z:dow>=a||dow<=z}return dayNames[token]===dow});
+  if(!dayMatch)continue;matched=true;
+  if(times==="off"||times==="closed"){open=false;continue}
+  for(const span of times.split(",")){const t=span.match(/(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})/);if(!t)continue;const start=Number(t[1])*60+Number(t[2]),end=Number(t[3])*60+Number(t[4]),now=w.time.hour*60+w.time.minute;if(now>=start&&now<end)open=true}
+ }
+ return matched?open:(w.time.hour>=p.opening[0]&&w.time.hour<p.opening[1]);
+}
+
 function ensureBusinessModel(b,w){
  const p=businessProfiles[b.sector]||businessProfiles.servizio;
  if(!b.financeInitialized){
@@ -146,7 +169,7 @@ function ensureBusinessModel(b,w){
  b.employees=b.employees||[];b.orders=b.orders||[];b.history=b.history||[];b.transactions=b.transactions||[];
  b.costBreakdown=b.costBreakdown||{payroll:0,rent:0,utilities:0,supplies:0,tax:0,other:0};
  b.dailyRevenue=b.dailyRevenue||0;b.dailyCosts=b.dailyCosts||0;b.dailyCustomers=b.dailyCustomers||0;b.dailyUnits=b.dailyUnits||0;b.dailyWages=b.dailyWages||0;
- b.openNow=b.active!==false&&w.time.hour>=p.opening[0]&&w.time.hour<p.opening[1];
+ b.openNow=b.active!==false&&businessIsOpen(b,w,p);
 }
 function closeBusinessDay(b,w){
  if(b.lastSimDay===w.time.day)return;
@@ -172,7 +195,13 @@ function businessOperations(w,minutes){
    b.costBreakdown.rent+=rent;b.costBreakdown.utilities+=utilities;b.costBreakdown.other+=other;
    if(b.sector==="fabbrica"&&present>0&&b.rawMaterials>0){
     const made=Math.max(0,Math.floor(present*.055*b.productivity*(minutes/10)));
-    const actual=Math.min(made,b.rawMaterials);b.rawMaterials-=actual;b.finishedGoods+=actual;b.dailyUnits+=actual;
+    const actual=Math.min(made,b.rawMaterials);b.rawMaterials-=actual;b.finishedGoods+=actual;b.dailyProduction=(b.dailyProduction||0)+actual;
+   }
+   if(b.sector==="fabbrica"&&w.time.hour===17&&w.time.minute===0&&(b.finishedGoods||0)>0){
+    const units=Math.min(b.finishedGoods,Math.max(1,Math.floor(1+w.rng.next()*4))),revenue=units*(b.unitPrice||145),cost=revenue*(1-(b.grossMargin||.38));
+    b.finishedGoods-=units;b.balance+=revenue-cost;b.revenue+=revenue;b.costs+=cost;b.dailyRevenue+=revenue;b.dailyCosts+=cost;b.monthlyRevenue=(b.monthlyRevenue||0);b.monthlyCosts=(b.monthlyCosts||0);b.externalOrders=(b.externalOrders||0)+1;
+    b.transactions.unshift({day:w.time.day,hour:w.time.hour,customer:"Mercato esterno simulato",amount:revenue,units});if(b.transactions.length>100)b.transactions.length=100;
+    w.ledger.unshift({day:w.time.day,hour:w.time.hour,text:b.name+" ha evaso un ordine B2B esterno simulato (€"+Math.round(revenue)+").",people:[]});if(w.ledger.length>500)w.ledger.pop();
    }
   }
   for(const order of b.orders){
