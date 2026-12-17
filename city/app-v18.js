@@ -40,6 +40,7 @@ function inspect(hit){
    line("Casa e spese",(()=>{const h=world.households.find(x=>x.id===c.householdId);return h?(h.tenure==="affitto"?"In affitto":"Proprietà")+" · canone/mutuo "+householdMoney((h.monthlyRent||0)+(h.mortgage||0))+"/mese · bollette e spese essenziali "+householdMoney((h.monthlyUtilities||0)+(h.monthlyFood||0)+(h.monthlyTransport||0)+(h.monthlyHealth||0)+(h.monthlySchool||0))+"/mese":"Non disponibile"})())+
    line("Entrate e uscite familiari",(()=>{const h=world.households.find(x=>x.id===c.householdId);return h?"Entrate registrate "+householdMoney(h.monthlyIncome)+"/mese · uscite "+householdMoney(h.monthlyExpenses)+"/mese · saldo "+householdMoney(h.monthlySavings):"Non disponibile"})())+
    line("Situazione finanziaria familiare",(()=>{const h=world.households.find(x=>x.id===c.householdId);return h?(h.arrearsDays>=30?"In grave difficoltà · "+h.arrearsDays+" giorni di arretrato":h.debt>0?"Indebitamento attivo":"Regolare"):"Non disponibile"})())+
+   line("Rischio abitativo",(()=>{const h=world.households.find(x=>x.id===c.householdId);return h?h.housingStatus+" · arretrati abitativi "+householdMoney(h.housingArrears):"Non disponibile"})())+
    line("Obiettivo personale",c.goal||"—")+
    line("Bisogni","Fame "+Math.round(c.need.hunger)+"% · Energia "+Math.round(c.need.energy)+"% · Socialità "+Math.round(c.need.social)+"%")+
    line("Benessere",Math.round(c.happiness)+" / 100")+
