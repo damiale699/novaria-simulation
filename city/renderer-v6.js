@@ -95,21 +95,22 @@ export class CityRenderer{
   // Rebuild the simulated settlement on actual residential footprints only.
   const homes=buildings.filter(b=>b.type==="casa");
   for(const b of buildings)b.workers=[];
-  const homeSlots=[];for(const b of homes){const cap=b.capacity;for(let i=0;i<cap;i++)homeSlots.push(b)}
+  const homeRemaining=new Map(homes.map(b=>[b.id,b.capacity]));
   this.w.buildings=buildings;this.w.businesses=businesses;
   for(const company of businesses){const b=buildings.find(x=>x.id===company.buildingId);if(b&&!b.businessId)b.businessId=company.id}
-  const rng=this.w.rng;
+  const rng=this.w.rng||(this.w.rng={s:((this.w.seed||1)>>>0),next(){this.s=(1664525*this.s+1013904223)>>>0;return this.s/4294967296}});
   for(const hh of this.w.households||[]){
    const members=(hh.members||[]).map(id=>this.w.citizens.find(c=>c.id===id)).filter(Boolean);
-   const home=homeSlots.shift()||null;hh.homeId=home?.id||null;
+   const home=homes.find(b=>(homeRemaining.get(b.id)||0)>=members.length)||null;if(home)homeRemaining.set(home.id,homeRemaining.get(home.id)-members.length);hh.homeId=home?.id||null;
    for(const c of members){c.homeId=home?.id||null;c.osmUnplaced=!home;if(home){c.x=home.x;c.y=home.y;c.tx=home.x;c.ty=home.y;c.activity="A casa";c.destination=home.name;c.route=[];c.routeIndex=0}}
   }
   const workPool=businesses.filter(x=>x.active&&x.sector!=="servizio"&&x.sector!=="scuola");
+  const workSlots=workPool.flatMap(company=>Array(company.sector==="fabbrica"?24:company.sector==="ufficio"?12:6).fill(company));
   for(const c of this.w.citizens){
    if(c.osmUnplaced){c.workId=null;continue}
    const eligible=c.age>=18&&c.age<67&&!["Pensionato","Disoccupato","Studente"].includes(c.job);
-   if(eligible&&workPool.length){const company=workPool[Math.floor(rng.next()*workPool.length)],b=buildings.find(x=>x.id===company.buildingId);c.workId=b?.id||null;if(c.workId){b.workers.push(c.id);company.employees.push(c.id);c.job=c.job||"Dipendente"}}
-   else c.workId=null;
+   if(eligible&&workSlots.length){const index=Math.floor(rng.next()*workSlots.length),company=workSlots.splice(index,1)[0],b=buildings.find(x=>x.id===company.buildingId);c.workId=b?.id||null;if(c.workId){b.workers.push(c.id);company.employees.push(c.id)}else c.job="Disoccupato"}
+   else{c.workId=null;if(eligible)c.job="Disoccupato"}
   }
   this.realBuildings=buildings.filter(b=>b.footprint);
   this.osmReady=true;
