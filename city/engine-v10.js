@@ -189,11 +189,11 @@ function businessOperations(w,minutes){
   b.productivity=clamp(.48+(staff.reduce((s,c)=>s+(c.skills?.work||50),0)/Math.max(1,staff.length))/180,.35,1.15);
   b.utilization=clamp((b.dailyCustomers||0)/Math.max(1,b.capacity),0,1.5);
   const hourlyFixed=(b.monthlyFixed/30/24)*(minutes/60);
-  if(b.active!==false&&b.openNow){
-   const rent=hourlyFixed*.48,utilities=hourlyFixed*.22,other=hourlyFixed*.30;
-   b.balance-=hourlyFixed;b.costs+=hourlyFixed;b.dailyCosts+=hourlyFixed;
+  if(b.active!==false){
+   const rent=hourlyFixed*.48,utilities=hourlyFixed*.22*(b.openNow?1:.18),other=hourlyFixed*.30;
+   const overhead=rent+utilities+other;b.balance-=overhead;b.costs+=overhead;b.dailyCosts+=overhead;
    b.costBreakdown.rent+=rent;b.costBreakdown.utilities+=utilities;b.costBreakdown.other+=other;
-   if(b.sector==="fabbrica"&&present>0&&b.rawMaterials>0){
+   if(b.openNow&&b.sector==="fabbrica"&&present>0&&b.rawMaterials>0){
     const made=Math.max(0,Math.floor(present*.055*b.productivity*(minutes/10)));
     const actual=Math.min(made,b.rawMaterials);b.rawMaterials-=actual;b.finishedGoods+=actual;b.dailyProduction=(b.dailyProduction||0)+actual;
    }
@@ -215,7 +215,7 @@ function businessOperations(w,minutes){
   }
   b.cashFlow=b.dailyRevenue-b.dailyCosts;b.profit=b.revenue-b.costs;b.netWorth=b.balance-b.debt;
   b.margin=b.revenue>0?((b.revenue-b.costs)/b.revenue)*100:0;
-  b.taxAccrual=Math.max(0,b.revenue*.22);
+  b.taxAccrual=b.taxAccrual||0;
   if(b.balance<0&&b.debt<b.creditLimit){const loan=Math.min(b.creditLimit-b.debt,Math.abs(b.balance)+500);b.balance+=loan;b.debt+=loan}
   if(b.balance< -b.creditLimit&&b.active!==false){b.financialDistress=(b.financialDistress||0)+minutes/1440;if(b.financialDistress>45){b.active=false;b.openNow=false;b.closureReason="Insolvenza nella simulazione";addEvent(w,b.name+" ha sospeso l'attività nella simulazione per insolvenza.",[])}}
   else b.financialDistress=Math.max(0,(b.financialDistress||0)-minutes/1440*.2);
@@ -224,6 +224,7 @@ function businessOperations(w,minutes){
 }
 function recordBusinessSale(b,c,amount,units,w){
  const cost=amount*(1-b.grossMargin);
+ b.taxAccrual=(b.taxAccrual||0)+Math.max(0,(amount-cost)*.22);
  b.balance+=amount;b.revenue+=amount;b.costs+=cost;b.dailyRevenue+=amount;b.dailyCosts+=cost;b.dailyCustomers++;b.dailyUnits+=units;
  b.stock=Math.max(0,(b.stock||0)-units);b.inventoryValue=Math.max(0,(b.inventoryValue||0)-cost);
  b.reputation=clamp(b.reputation+(c.happiness>65?.08:-.06),0,100);
@@ -237,7 +238,7 @@ function businessMonthClose(w){
    b.history.unshift({month:w.time.month-1||12,year:w.time.month===1?w.time.year-1:w.time.year,monthlyRevenue:b.monthlyRevenue,monthlyCosts:b.monthlyCosts,monthlyProfit:b.monthlyRevenue-b.monthlyCosts,customers:b.monthlyCustomers,units:b.monthlyUnits});
    if(b.history.length>90)b.history.length=90;
    b.monthlyRevenue=0;b.monthlyCosts=0;b.monthlyCustomers=0;b.monthlyUnits=0;
-   const tax=Math.max(0,b.revenue*.015);b.balance-=tax;b.costs+=tax;b.costBreakdown.tax+=tax;b.taxAccrual=Math.max(0,b.taxAccrual-tax);
+   const tax=Math.max(0,(b.monthlyRevenue-b.monthlyCosts)*.22);b.balance-=tax;b.costs+=tax;b.costBreakdown.tax+=tax;b.taxAccrual=Math.max(0,(b.taxAccrual||0)-tax);
    if(b.debt>0){const interest=b.debt*.006;b.balance-=interest;b.costs+=interest;b.costBreakdown.other+=interest}
   }
  }
