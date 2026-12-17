@@ -107,7 +107,7 @@ function updateNeeds(c,minutes){
 function hourlyEconomy(w){
  const h=w.time.hour;
  if(h===16&&w.time.minute===0){
-  for(const c of w.citizens){if(c.activity==="Al lavoro"&&c.income>0){const wage=c.income/22;c.money+=wage;const company=w.businesses.find(b=>b.id===c.workplaceBusinessId)||w.businesses.find(b=>b.buildingId===c.workId);if(company){company.balance-=wage;company.costs+=wage}w.stats.wagesPaid+=wage}}
+  for(const c of w.citizens){if(c.activity==="Al lavoro"&&c.income>0){const wage=c.income/22;c.money+=wage;const company=w.businesses.find(b=>b.id===c.workplaceBusinessId)||w.businesses.find(b=>b.buildingId===c.workId);if(company){company.balance-=wage;company.costs+=wage;company.dailyCosts=(company.dailyCosts||0)+wage;company.dailyWages=(company.dailyWages||0)+wage;company.costBreakdown=company.costBreakdown||{};company.costBreakdown.payroll=(company.costBreakdown.payroll||0)+wage}w.stats.wagesPaid+=wage}}
  }
  for(const c of w.citizens){
   if(c.activity!=="A fare acquisti"||!c.targetBusinessId||c.lastPurchaseDay===w.time.day||c.money<=0)continue;
