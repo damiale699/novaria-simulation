@@ -115,7 +115,7 @@ function hourlyEconomy(w){
  }
  for(const c of w.citizens){
   if(!["A fare acquisti","A un servizio"].includes(c.activity)||!c.targetBusinessId||c.lastPurchaseDay===w.time.day||c.money<=0)continue;
-  const shop=w.businesses.find(b=>b.id===c.targetBusinessId&&b.active);if(!shop||Math.hypot(c.x-shop.x,c.y-shop.y)>14)continue;
+  const shop=w.businesses.find(b=>b.id===c.targetBusinessId&&b.active);if(!shop||!shop.openNow||Math.hypot(c.x-shop.x,c.y-shop.y)>14)continue;
   const service=c.activity==="A un servizio",amount=Math.min(c.money,Math.round(service?(shop.unitPrice||38):(5+c.need.hunger*.12)));c.money-=amount;recordBusinessSale(shop,c,amount,service?0:1,w);if(!service)c.need.hunger=Math.max(0,c.need.hunger-amount*.55);else c.nextServiceDay=w.time.day+w.rng.int(14,35);c.lastPurchaseDay=w.time.day;w.stats.transactions++;w.ledger.unshift({day:w.time.day,hour:h,text:c.name+" ha acquistato da "+shop.name+" (€"+amount+")",people:[c.id]});if(w.ledger.length>500)w.ledger.pop();
  }
  if(h===23&&w.time.minute===0){for(const hh of w.households){const spend=hh.members.length*2;hh.balance=Math.max(0,hh.balance-spend);hh.monthlyExpenses+=spend}}
