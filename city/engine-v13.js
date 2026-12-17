@@ -220,7 +220,7 @@ function businessOperations(w,minutes){
   b.margin=b.revenue>0?((b.revenue-b.costs)/b.revenue)*100:0;
   b.taxAccrual=b.taxAccrual||0;
   if(b.balance<0&&b.debt<b.creditLimit){const loan=Math.min(b.creditLimit-b.debt,Math.abs(b.balance)+500);b.balance+=loan;b.debt+=loan}
-  if(b.balance< -b.creditLimit&&b.active!==false){b.financialDistress=(b.financialDistress||0)+minutes/1440;if(b.financialDistress>45){b.active=false;b.openNow=false;b.closureReason="Insolvenza nella simulazione";addEvent(w,b.name+" ha sospeso l'attività nella simulazione per insolvenza.",[])}}
+  if(b.balance<0&&b.debt>=b.creditLimit*.98&&b.active!==false){b.financialDistress=(b.financialDistress||0)+minutes/1440;if(b.financialDistress>45){b.active=false;b.openNow=false;b.closureReason="Insolvenza nella simulazione";addEvent(w,b.name+" ha sospeso l'attività nella simulazione per insolvenza.",[])}}
   else b.financialDistress=Math.max(0,(b.financialDistress||0)-minutes/1440*.2);
   if(b.reputation===undefined)b.reputation=65;
  }
