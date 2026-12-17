@@ -84,6 +84,7 @@ export class CityRenderer{
   if(!this.osmReady){this.agentLayer.clearLayers();this.people.clear();return}
   const zoom=this.map.getZoom(),baseSize=zoom<15.5?7:zoom<16.5?11:zoom<17.5?15:19;
   for(const c of this.w.citizens){
+   const home=this.w.buildings.find(b=>b.id===c.homeId);if(!home||home.osmUnmatched){const old=this.people.get(c.id);if(old)this.agentLayer.removeLayer(old);this.people.delete(c.id);continue}
    const ll=this.geo(c.x,c.y);
    const kind=c.activity==="Al lavoro"||c.activity==="A scuola"?"work":c.activity==="A fare acquisti"||c.activity==="In giro"?"out":"home";
    const initial=(c.name||"?").split(" ").map(p=>p[0]).slice(0,2).join("").toUpperCase(),selected=this.w.selectedId===c.id,size=selected?baseSize+8:baseSize,label=baseSize>=15?initial:"";
