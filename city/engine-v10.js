@@ -162,7 +162,7 @@ function ensureBusinessModel(b,w){
   b.debt=Math.round(seed*9000);b.creditLimit=Math.round(8000+seed*22000);b.taxAccrual=0;
   b.reputation=Math.round(55+seed*25);b.quality=Math.round(60+seed*25);b.productivity=.72+seed*.25;
   b.dailyRevenue=0;b.dailyCosts=0;b.dailyCustomers=0;b.dailyUnits=0;b.dailyWages=0;
-  b.monthlyRevenue=0;b.monthlyCosts=0;b.monthlyCustomers=0;b.monthlyUnits=0;
+  b.monthlyRevenue=0;b.monthlyCosts=0;b.monthlyCustomers=0;b.monthlyUnits=0;b.monthlyProduction=0;b.monthlyProduction=0;b.dailyProduction=0;
   b.orders=[];b.history=[];b.transactions=[];b.costBreakdown={payroll:0,rent:0,utilities:0,supplies:0,tax:0,other:0};
   b.lastSimDay=w.time?.day||1;b.lastSimMonth=w.time?.month||1;b.lastFinancialClose=0;b.financeInitialized=true;
  }
@@ -174,10 +174,10 @@ function ensureBusinessModel(b,w){
 export function initializeBusinessModels(w){for(const b of w.businesses||[])ensureBusinessModel(b,w)}
 function closeBusinessDay(b,w){
  if(b.lastSimDay===w.time.day)return;
- b.history.unshift({day:b.lastSimDay,revenue:b.dailyRevenue,costs:b.dailyCosts,customers:b.dailyCustomers,units:b.dailyUnits,profit:b.dailyRevenue-b.dailyCosts});
+ b.history.unshift({day:b.lastSimDay,revenue:b.dailyRevenue,costs:b.dailyCosts,customers:b.dailyCustomers,units:b.dailyUnits,production:b.dailyProduction||0,profit:b.dailyRevenue-b.dailyCosts});
  if(b.history.length>90)b.history.length=90;
- b.monthlyRevenue+=b.dailyRevenue;b.monthlyCosts+=b.dailyCosts;b.monthlyCustomers+=b.dailyCustomers;b.monthlyUnits+=b.dailyUnits;
- b.dailyRevenue=0;b.dailyCosts=0;b.dailyCustomers=0;b.dailyUnits=0;b.dailyWages=0;b.lastSimDay=w.time.day;
+ b.monthlyRevenue+=b.dailyRevenue;b.monthlyCosts+=b.dailyCosts;b.monthlyCustomers+=b.dailyCustomers;b.monthlyUnits+=b.dailyUnits;b.monthlyProduction=(b.monthlyProduction||0)+(b.dailyProduction||0);
+ b.dailyRevenue=0;b.dailyCosts=0;b.dailyCustomers=0;b.dailyUnits=0;b.dailyWages=0;b.dailyProduction=0;b.lastSimDay=w.time.day;
 }
 function businessOperations(w,minutes){
  for(const b of w.businesses||[]){
@@ -237,7 +237,7 @@ function businessMonthClose(w){
  if(w.time.day%30===0&&w.time.hour===0&&w.time.minute===0){
   for(const b of w.businesses||[]){
    if(!b.financeInitialized)continue;
-   b.history.unshift({month:w.time.month-1||12,year:w.time.month===1?w.time.year-1:w.time.year,monthlyRevenue:b.monthlyRevenue,monthlyCosts:b.monthlyCosts,monthlyProfit:b.monthlyRevenue-b.monthlyCosts,customers:b.monthlyCustomers,units:b.monthlyUnits});
+   b.history.unshift({month:w.time.month-1||12,year:w.time.month===1?w.time.year-1:w.time.year,monthlyRevenue:b.monthlyRevenue,monthlyCosts:b.monthlyCosts,monthlyProfit:b.monthlyRevenue-b.monthlyCosts,customers:b.monthlyCustomers,units:b.monthlyUnits,production:b.monthlyProduction||0});
    if(b.history.length>90)b.history.length=90;
    b.monthlyRevenue=0;b.monthlyCosts=0;b.monthlyCustomers=0;b.monthlyUnits=0;
    const tax=b.publicService?0:Math.max(0,(b.monthlyRevenue-b.monthlyCosts)*.22);b.balance-=tax;b.costs+=tax;b.costBreakdown.tax+=tax;b.taxAccrual=Math.max(0,(b.taxAccrual||0)-tax);
