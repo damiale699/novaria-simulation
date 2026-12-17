@@ -147,17 +147,22 @@ function householdDailyClose(w){
   const dailyRent=(hh.monthlyRent||0)/30,dailyMortgage=(hh.mortgage||0)/30;
   const dailyBills=((hh.monthlyUtilities||0)+(hh.monthlyFood||0)+(hh.monthlyTransport||0)+(hh.monthlyHealth||0)+(hh.monthlySchool||0))/30;
   const essential=dailyRent+dailyMortgage+dailyBills;
-  let due=essential+(hh.arrears||0)*.02/30;
-  if(hh.balance>=due){hh.balance-=due;hh.arrears=0;hh.arrearsDays=0}
+  const due=essential+(hh.arrears||0)*.02/30;
+  const paidAmount=Math.min(Math.max(0,hh.balance),due);hh.balance=Math.max(0,hh.balance-paidAmount);
+  if(paidAmount>=due){hh.arrears=0;hh.arrearsDays=0}
   else{
-   const paid=Math.max(0,hh.balance);hh.balance=0;const shortfall=due-paid;
+   const shortfall=due-paidAmount;
    const availableCredit=Math.max(0,(hh.creditLimit||0)-(hh.debt||0));
    const borrowed=Math.min(shortfall,availableCredit);hh.debt=(hh.debt||0)+borrowed;hh.arrears=(hh.arrears||0)+(shortfall-borrowed);hh.arrearsDays=(hh.arrearsDays||0)+1;
+  }
+  if(hh.tenure==="affitto"&&hh.landlordHouseholdId){
+   const landlord=(w.households||[]).find(x=>x.id===hh.landlordHouseholdId);
+   if(landlord)landlord.balance=(landlord.balance||0)+Math.min(dailyRent,paidAmount);
   }
   hh.monthlyExpenses=(hh.monthlyExpenses||0)+essential;
   hh.lastDailyOutflow=essential;hh.lastDailyIncome=0;
   const allowance=Math.min(hh.balance,members.length*2.2);
-  if(allowance>0){hh.balance-=allowance;const adults=members.filter(c=>c.age>=18);for(const c of adults)c.money=(c.money||0)+allowance/Math.max(1,adults.length)}
+  if(allowance>0){hh.balance-=allowance;for(const c of members)c.money=(c.money||0)+allowance/Math.max(1,members.length)}
   if(hh.arrearsDays>=30&&!hh.financialDistressNotified){hh.financialDistressNotified=true;addEvent(w,"La famiglia "+hh.id+" accumula arretrati: le spese essenziali non sono più coperte.",members.map(c=>c.id))}
   if(hh.arrearsDays===0)hh.financialDistressNotified=false;
   if(hh.debt>Math.max(1800,(hh.monthlyIncome||0)*2)||hh.arrearsDays>=30){
