@@ -308,7 +308,7 @@ function marketAndLaborPulse(w){
    const building=w.buildings.find(x=>x.id===b.buildingId);if(building)building.workers=(building.workers||[]).filter(id=>id!==victim.id);
    addEvent(w,b.name+" ha ridotto il personale: "+victim.name+" ha perso il lavoro.",[victim.id]);continue;
   }
-  const demandSignal=(b.dailyCustomers||0)>=2||(b.sector==="fabbrica"&&(b.finishedGoods||0)>0);
+  const demandSignal=(b.dailyCustomers||0)>=2||(b.monthlyCustomers||0)>=4||(b.history?.[0]?.customers||0)>=2||(b.sector==="fabbrica"&&(b.finishedGoods||0)>0);
   const staffCap=Math.min(8,Math.max(1,Math.ceil((b.capacity||30)/14)));
   if(demandSignal&&staff.length<staffCap&&b.balance>Math.max(1200,(b.monthlyFixed||1500)*.35)&&!b.publicService){
    const unemployed=w.citizens.filter(c=>c.age>=18&&c.age<67&&c.job==="Disoccupato"&&!c.workplaceBusinessId&&c.id!==b.ownerId);
