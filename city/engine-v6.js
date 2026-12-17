@@ -72,7 +72,7 @@ function setDestination(c,b,label,w){
  c.routeIndex=0;c.lastPlan=label+" → "+b.name;
 }
 function chooseShop(c,w){
- const shops=w.buildings.filter(b=>["negozio","bar"].includes(b.type)&&b.open);
+ const shops=w.buildings.filter(b=>(["negozio","bar"].includes(b.type)||b.businessKinds?.some(k=>k==="negozio"||k==="bar"))&&b.open);
  if(!shops.length)return w.buildings.find(b=>b.type==="parco")||w.buildings.find(b=>b.id===c.homeId);
  return shops.reduce((best,b)=>!best||dist(c,b)<dist(c,best)?b:best,null);
 }
