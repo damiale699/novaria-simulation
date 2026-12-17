@@ -194,6 +194,7 @@ function businessOperations(w,minutes){
    const rent=hourlyFixed*.48,utilities=hourlyFixed*.22*(b.openNow?1:.18),other=hourlyFixed*.30;
    const overhead=rent+utilities+other;b.balance-=overhead;b.costs+=overhead;b.dailyCosts+=overhead;
    b.costBreakdown.rent+=rent;b.costBreakdown.utilities+=utilities;b.costBreakdown.other+=other;
+   if(b.publicService){b.balance+=hourlyFixed;b.revenue+=hourlyFixed;b.dailyRevenue+=hourlyFixed;b.publicFunding=(b.publicFunding||0)+hourlyFixed;}
    if(b.openNow&&b.sector==="fabbrica"&&present>0&&b.rawMaterials>0){
     const made=Math.max(0,Math.floor(present*.055*b.productivity*(minutes/10)));
     const actual=Math.min(made,b.rawMaterials);b.rawMaterials-=actual;b.finishedGoods+=actual;b.dailyProduction=(b.dailyProduction||0)+actual;
@@ -233,13 +234,13 @@ function recordBusinessSale(b,c,amount,units,w){
  b.cashFlow=b.dailyRevenue-b.dailyCosts;b.profit=b.revenue-b.costs;b.margin=b.revenue>0?(b.revenue-b.costs)/b.revenue*100:0;
 }
 function businessMonthClose(w){
- if(w.time.day===1&&w.time.hour===0&&w.time.minute===0){
+ if(w.time.day%30===0&&w.time.hour===0&&w.time.minute===0){
   for(const b of w.businesses||[]){
    if(!b.financeInitialized)continue;
    b.history.unshift({month:w.time.month-1||12,year:w.time.month===1?w.time.year-1:w.time.year,monthlyRevenue:b.monthlyRevenue,monthlyCosts:b.monthlyCosts,monthlyProfit:b.monthlyRevenue-b.monthlyCosts,customers:b.monthlyCustomers,units:b.monthlyUnits});
    if(b.history.length>90)b.history.length=90;
    b.monthlyRevenue=0;b.monthlyCosts=0;b.monthlyCustomers=0;b.monthlyUnits=0;
-   const tax=Math.max(0,(b.monthlyRevenue-b.monthlyCosts)*.22);b.balance-=tax;b.costs+=tax;b.costBreakdown.tax+=tax;b.taxAccrual=Math.max(0,(b.taxAccrual||0)-tax);
+   const tax=b.publicService?0:Math.max(0,(b.monthlyRevenue-b.monthlyCosts)*.22);b.balance-=tax;b.costs+=tax;b.costBreakdown.tax+=tax;b.taxAccrual=Math.max(0,(b.taxAccrual||0)-tax);
    if(b.debt>0){const interest=b.debt*.006;b.balance-=interest;b.costs+=interest;b.costBreakdown.other+=interest}
   }
  }
@@ -295,7 +296,7 @@ function calendar(w,oldDay){
  if(w.time.day%30===0){
   w.time.month++;if(w.time.month>12){w.time.month=1;w.time.year++}
   demographics(w);
-  for(const b of w.businesses){b.stock=clamp(b.stock+10,0,200);if(b.balance<0){b.active=false;const building=w.buildings.find(x=>x.id===b.buildingId);if(building)building.open=false;addEvent(w,b.name+" è entrata in crisi economica.")}}
+  
   addEvent(w,"Si chiude il mese: età, nascite, mortalità, salari, scorte e bilanci vengono aggiornati.");
  }
 }
