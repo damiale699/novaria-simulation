@@ -75,7 +75,7 @@ function inspect(hit){
     line("Costi fissi mensili stimati dal modello",money(company.monthlyFixed))+
     line("Costi cumulati per voce","Personale "+money(costs.payroll)+" · affitto "+money(costs.rent)+" · utenze "+money(costs.utilities)+" · forniture "+money(costs.supplies)+" · imposte "+money(costs.tax))+
     (lastDaily?line("Ultima chiusura giornaliera","Giorno "+lastDaily.day+" · ricavi "+money(lastDaily.revenue)+" · costi "+money(lastDaily.costs)+" · clienti "+(lastDaily.customers||0)):"")+
-    (lastMonth?line("Ultimo bilancio mensile",lastMonth.month+"/"+lastMonth.year+" · ricavi "+money(lastMonth.monthlyRevenue)+" · costi "+money(lastMonth.monthlyCosts)+" · utile "+money(lastMonth.monthlyProfit)):"")+
+    (lastMonth?line("Ultimo bilancio mensile",lastMonth.month+"/"+lastMonth.year+" · ricavi "+money(lastMonth.monthlyRevenue)+" · costi "+money(lastMonth.monthlyCosts)+" · risultato operativo "+money(lastMonth.monthlyProfit)):"")+
     line("Andamento ultimi 3 mesi",company.history?.filter(x=>x.monthlyRevenue!==undefined).slice(0,3).map(x=>x.month+"/"+x.year+" · "+money(x.monthlyRevenue-x.monthlyCosts)).join(" | ")||"Non ancora disponibile")+
     line("Andamento ultimi 7 giorni",company.history?.filter(x=>x.day!==undefined).slice(0,7).map(x=>"G"+x.day+" · "+money(x.profit)).join(" | ")||"Non ancora disponibile")+
     line("Ultime transazioni",company.transactions?.slice(0,5).map(t=>"G"+t.day+" "+t.hour+":00 · "+(typeof t.customer==="string"?(t.customer==="Mercato esterno simulato"?t.customer:world.citizens.find(c=>c.id===t.customer)?.name||t.customer):world.citizens.find(c=>c.id===t.customer)?.name||"Cliente")+" · "+money(t.amount)).join(" | ")||"Nessuna transazione registrata")+
