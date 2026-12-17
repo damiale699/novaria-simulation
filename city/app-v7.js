@@ -9,7 +9,7 @@ function load(){
  }catch(e){console.warn("NOVARIA save migration",e)}
  // The old prototype had no coherent household/economic schema. Start a clean,
  // reproducible v2 world rather than silently mixing incompatible state.
- const w=createWorld();w.paused=false;w.speed=1;return w;
+ const w=createWorld();w.rng=new RNG(w.seed);w.paused=false;w.speed=1;return w;
 }
 function save(){try{localStorage.setItem("novaria-world-v2",JSON.stringify({...world,roadGraph:null}))}catch(e){console.warn("NOVARIA save failed",e)}}
 function closePanel(){$("#panel").classList.remove("show");world.selectedId=null;renderer.draw()}
