@@ -240,7 +240,7 @@ function businessMonthClose(w){
    const taxableProfit=Math.max(0,b.monthlyRevenue-b.monthlyCosts);
    b.history.unshift({month:w.time.month-1||12,year:w.time.month===1?w.time.year-1:w.time.year,monthlyRevenue:b.monthlyRevenue,monthlyCosts:b.monthlyCosts,monthlyProfit:b.monthlyRevenue-b.monthlyCosts,customers:b.monthlyCustomers,units:b.monthlyUnits,production:b.monthlyProduction||0});
    if(b.history.length>90)b.history.length=90;
-   const tax=b.publicService?0:taxableProfit*.22;b.balance-=tax;b.costs+=tax;b.costBreakdown.tax+=tax;b.taxAccrual=Math.max(0,(b.taxAccrual||0)-tax);
+   const tax=b.publicService?0:taxableProfit*.22;b.balance-=tax;b.costs+=tax;b.costBreakdown.tax+=tax;b.taxAccrual=0;
    if(b.debt>0){const interest=b.debt*.006;b.balance-=interest;b.costs+=interest;b.costBreakdown.other+=interest}
    b.monthlyRevenue=0;b.monthlyCosts=0;b.monthlyCustomers=0;b.monthlyUnits=0;b.monthlyProduction=0;
   }
