@@ -1,4 +1,4 @@
-// NOVARIA Simulation Core v2 — deterministic, agent-based local simulation.
+// NOVARIA Simulation Core v3 — deterministic, agent-based local simulation.
 export class RNG{
  constructor(seed=20261217){this.s=seed>>>0||1}
  next(){this.s=(1664525*this.s+1013904223)>>>0;return this.s/4294967296}
