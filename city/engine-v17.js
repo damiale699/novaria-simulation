@@ -188,8 +188,7 @@ function payCitizenIncome(w,c){
  w.publicFinance.treasury+=deductions;w.publicFinance.socialContributions+=deductions;
  hh.balance=(hh.balance||0)+net*.78;c.money=(c.money||0)+net*.22;
  hh.monthlyIncome=(hh.monthlyIncome||0)+net;hh.lastDailyIncome=(hh.lastDailyIncome||0)+net;
- if(source==="indennità di disoccupazione")w.publicFinance.benefitsPaid+=gross;
- if(source==="pensione")w.publicFinance.benefitsPaid+=gross;
+ if(source==="indennità di disoccupazione"||source==="pensione"){w.publicFinance.benefitsPaid+=gross;w.publicFinance.treasury-=gross;}
  w.stats.wagesPaid+=gross;
 }
 
