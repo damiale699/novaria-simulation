@@ -165,7 +165,7 @@ function householdDailyClose(w){
   }
   if(w.time.day%30===0&&w.time.hour===0&&w.time.minute===0){
    const interest=(hh.debt||0)*.012;hh.debt+=interest;
-   hh.history.unshift({day:w.time.day,month:w.time.month,year:w.time.year,income:hh.monthlyIncome||0,expenses:hh.monthlyExpenses||0,balance:hh.balance,debt:hh.debt,arrears:hh.arrears});
+   hh.monthlySavings=(hh.monthlyIncome||0)-(hh.monthlyExpenses||0);hh.history.unshift({day:w.time.day,month:w.time.month,year:w.time.year,income:hh.monthlyIncome||0,expenses:hh.monthlyExpenses||0,balance:hh.balance,debt:hh.debt,arrears:hh.arrears});
    if(hh.history.length>24)hh.history.length=24;
    hh.monthlyIncome=0;hh.monthlyExpenses=0;
   }
@@ -198,7 +198,7 @@ function hourlyEconomy(w){
  for(const c of w.citizens){
   if(!["A fare acquisti","A un servizio"].includes(c.activity)||!c.targetBusinessId||c.lastPurchaseDay===w.time.day||c.money<=0)continue;
   const shop=w.businesses.find(b=>b.id===c.targetBusinessId&&b.active);if(!shop||!shop.openNow||Math.hypot(c.x-shop.x,c.y-shop.y)>14)continue;
-  const service=c.activity==="A un servizio",amount=Math.min(c.money,Math.round(service?(shop.unitPrice||38):(5+c.need.hunger*.12)));c.money-=amount;recordBusinessSale(shop,c,amount,service?0:1,w);if(!service)c.need.hunger=Math.max(0,c.need.hunger-amount*.55);else c.nextServiceDay=w.time.day+w.rng.int(14,35);c.lastPurchaseDay=w.time.day;w.stats.transactions++;w.ledger.unshift({day:w.time.day,hour:h,text:c.name+" ha acquistato da "+shop.name+" (€"+amount+")",people:[c.id]});if(w.ledger.length>500)w.ledger.pop();
+  const service=c.activity==="A un servizio",amount=Math.min(c.money,Math.round(service?(shop.unitPrice||38):(5+c.need.hunger*.12)));c.money-=amount;const household=(w.households||[]).find(h=>h.id===c.householdId);if(household){household.monthlyExpenses=(household.monthlyExpenses||0)+amount;household.monthlyPurchases=(household.monthlyPurchases||0)+amount}recordBusinessSale(shop,c,amount,service?0:1,w);if(!service)c.need.hunger=Math.max(0,c.need.hunger-amount*.55);else c.nextServiceDay=w.time.day+w.rng.int(14,35);c.lastPurchaseDay=w.time.day;w.stats.transactions++;w.ledger.unshift({day:w.time.day,hour:h,text:c.name+" ha acquistato da "+shop.name+" (€"+amount+")",people:[c.id]});if(w.ledger.length>500)w.ledger.pop();
  }
  if(h===23&&w.time.minute===0)householdDailyClose(w)
 }
