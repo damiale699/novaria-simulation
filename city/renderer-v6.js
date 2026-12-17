@@ -73,7 +73,7 @@ export class CityRenderer{
   for(const p of placeEls){
    const kind=poiKind(p.tags),name=String(p.tags.name||"").trim(),[x,y]=pointFor(p);
    let parent=null,best=Infinity;
-   for(const b of buildings){if(b.line&&inPoly([p.center[1],p.center[0]],b.line)){parent=b;break}const d=Math.hypot(b.x-x,b.y-y);if(d<best){best=d;if(d<24)parent=b}}
+   for(const b of buildings){if(b.line&&inPoly([p.center[0],p.center[1]],b.line)){parent=b;break}const d=Math.hypot(b.x-x,b.y-y);if(d<best){best=d;if(d<24)parent=b}}
    if(!parent){parent={id:"osm-poi-"+p.osmType+"-"+p.id,type:kind,name:name||"Attività "+kind+" non denominata",x,y,lat:p.center[0],lon:p.center[1],w:12,h:12,capacity:12,workers:[],owner:null,stock:100,open:true,visitors:0,osmTags:p.tags,osmId:p.id,footprint:false,osmUnmatched:false};buildings.push(parent)}
    if(!parent.businessNames)parent.businessNames=[];if(name&&!parent.businessNames.includes(name))parent.businessNames.push(name);if(name&&!parent.osmTags?.name&&!parent._namedFromPoi){parent.name=name;parent._namedFromPoi=true}if(kind==="negozio"||kind==="bar")parent.type=kind;
    else if(kind==="fabbrica"&&parent.type==="edificio")parent.type="fabbrica";
