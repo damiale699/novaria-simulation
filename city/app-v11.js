@@ -1,4 +1,4 @@
-import {createWorld,stepWorld,fmtTime,RNG} from "./engine-v10.js";
+import {createWorld,stepWorld,fmtTime,RNG,initializeBusinessModels} from "./engine-v10.js";
 import {CityRenderer} from "./renderer-v10.js";
 const $=s=>document.querySelector(s);
 let world=load(),renderer;
@@ -103,7 +103,7 @@ function render(){
  renderer.draw();
 }
 function tick(n=1){for(let i=0;i<n;i++)stepWorld(world,10);render();save()}
-renderer=new CityRenderer($("#map"),world,inspect,save);
+renderer=new CityRenderer($("#map"),world,inspect,()=>{initializeBusinessModels(world);save()});
 $("#step").onclick=()=>tick(6);
 $("#play").onclick=()=>{world.paused=!world.paused;render();save()};
 $("#speed").onchange=e=>{world.speed=Number(e.target.value);save()};
