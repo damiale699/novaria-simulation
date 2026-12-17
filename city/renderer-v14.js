@@ -116,13 +116,21 @@ export class CityRenderer{
    for(const c of members){c.homeId=home?.id||null;c.osmUnplaced=!home;if(home){c.x=home.x;c.y=home.y;c.tx=home.x;c.ty=home.y;c.activity="A casa";c.destination=home.name;c.route=[];c.routeIndex=0}}
   }
   const workPool=businesses.filter(x=>x.active&&x.sector!=="servizio"&&x.sector!=="scuola");
+  for(const company of businesses)company.employees=[];
   const workSlots=workPool.flatMap(company=>Array(company.sector==="fabbrica"?24:company.sector==="ufficio"?12:6).fill(company));
   for(const c of this.w.citizens){
    if(c.nextServiceDay===undefined){const idNum=Number(c.id.replace(/[^0-9]/g,""))||1;c.nextServiceDay=(idNum%18)+2}
    if(c.osmUnplaced){c.workId=null;c.workplaceBusinessId=null;continue}
    const eligible=c.age>=18&&c.age<67&&!["Pensionato","Disoccupato","Studente"].includes(c.job);
-   if(eligible&&workSlots.length){const idNum=Number(c.id.replace(/\\D/g,""))||0,index=(Math.imul(idNum,2654435761)>>>0)%workSlots.length,company=workSlots.splice(index,1)[0],b=buildings.find(x=>x.id===company.buildingId);c.workId=b?.id||null;c.workplaceBusinessId=c.workId?company.id:null;if(c.workId){b.workers.push(c.id);company.employees.push(c.id)}else c.job="Disoccupato"}
-   else{c.workId=null;c.workplaceBusinessId=null;if(eligible)c.job="Disoccupato"}
+   if(eligible){
+    let company=businesses.find(x=>x.id===c.workplaceBusinessId&&x.active&&x.sector!=="servizio"&&x.sector!=="scuola");
+    if(company){const slot=workSlots.indexOf(company);if(slot>=0)workSlots.splice(slot,1)}
+    else if(workSlots.length){const idNum=Number(c.id.replace(/\D/g,""))||0,index=(Math.imul(idNum,2654435761)>>>0)%workSlots.length;company=workSlots.splice(index,1)[0]}
+    const b=company?buildings.find(x=>x.id===company.buildingId):null;
+    c.workId=b?.id||null;c.workplaceBusinessId=b?company.id:null;
+    if(b){b.workers.push(c.id);company.employees.push(c.id)}
+    else{c.job="Disoccupato";c.income=0;c.workplaceBusinessId=null}
+   }else{c.workId=null;c.workplaceBusinessId=null}
   }
   this.realBuildings=buildings.filter(b=>b.footprint);
   this.osmReady=true;
