@@ -74,7 +74,7 @@ export class CityRenderer{
    let parent=null,best=Infinity;
    for(const b of buildings){if(b.line&&inPoly([p.center[1],p.center[0]],b.line)){parent=b;break}const d=Math.hypot(b.x-x,b.y-y);if(d<best){best=d;if(d<24)parent=b}}
    if(!parent){parent={id:"osm-poi-"+p.osmType+"-"+p.id,type:kind,name:name||"Attività "+kind+" non denominata",x,y,lat:p.center[0],lon:p.center[1],w:12,h:12,capacity:12,workers:[],owner:null,stock:100,open:true,visitors:0,osmTags:p.tags,osmId:p.id,footprint:false,osmUnmatched:false};buildings.push(parent)}
-   if(kind==="negozio"||kind==="bar")parent.type=kind;
+   if(!parent.businessNames)parent.businessNames=[];if(name&&!parent.businessNames.includes(name))parent.businessNames.push(name);if(name&&!parent.osmTags?.name&&!parent._namedFromPoi){parent.name=name;parent._namedFromPoi=true}if(kind==="negozio"||kind==="bar")parent.type=kind;
    else if(kind==="fabbrica"&&parent.type==="edificio")parent.type="fabbrica";
    else if(kind==="ufficio"&&parent.type==="edificio")parent.type="ufficio";
    const company={id:"osm-business-"+p.osmType+"-"+p.id,name:name||("Attività "+kind+" non denominata"),buildingId:parent.id,sector:kind,osmId:p.id,osmType:p.osmType,osmTags:p.tags,address:[p.tags["addr:street"],p.tags["addr:housenumber"]].filter(Boolean).join(" "),employees:[],balance:15000,revenue:0,costs:0,stock:100,active:true,realWorld:true};
@@ -88,8 +88,8 @@ export class CityRenderer{
   for(const b of buildings){if(b.type==="fabbrica"&&b.osmTags?.name&&!businesses.some(x=>x.buildingId===b.id)){const company={id:"osm-site-"+b.osmId,name:b.osmTags.name,buildingId:b.id,sector:"fabbrica",osmId:b.osmId,osmTags:b.osmTags,employees:[],balance:15000,revenue:0,costs:0,stock:100,active:true,realWorld:true};businesses.push(company);b.businessId=company.id}}
   for(const b of buildings){
    const color=b.type==="casa"?"#e9e4d7":b.type==="fabbrica"?"#d8b18d":b.type==="negozio"||b.type==="bar"?"#e6c88e":b.type==="ufficio"?"#c9d6d8":"#eeeae1";
-   const layer=L.polygon(b.line||[[b.lat,b.lon]],{color:b.type==="fabbrica"?"#9b6948":"#99958a",weight:.75,fillColor:color,fillOpacity:.7}).addTo(this.geoLayer);
-   if(b.footprint){layer.on("click",e=>{e.originalEvent?.stopPropagation?.();this.onSelect({kind:"building",id:b.id})})}
+   const layer=b.footprint?L.polygon(b.line,{color:b.type==="fabbrica"?"#9b6948":"#99958a",weight:.75,fillColor:color,fillOpacity:.7}).addTo(this.geoLayer):L.circleMarker([b.lat,b.lon],{radius:5,color:"#fff",weight:1,fillColor:"#b27b4c",fillOpacity:.95}).addTo(this.geoLayer);
+   layer.on("click",e=>{e.originalEvent?.stopPropagation?.();this.onSelect({kind:"building",id:b.id})})
   }
   // Rebuild the simulated settlement on actual residential footprints only.
   const homes=buildings.filter(b=>b.type==="casa");
